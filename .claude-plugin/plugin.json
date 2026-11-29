@@ -1,7 +1,7 @@
 {
   "name": "sanchin",
   "displayName": "Sanchin",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "The Claude Code distribution of Sanchin, a reproducible, spec-first development process with executable specs, validated artifacts, deterministic gates and progressive context.",
   "author": {
     "name": "rai22474",
