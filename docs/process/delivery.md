@@ -6,12 +6,15 @@
 
 ## 3.1 Start
 
-Set the story **in progress** on `main` and commit just that, with the
-user's approval ([`approvals.commit`](working-rules.md#approvals)); then create the story's branch and worktree from it.
-Everything below happens in the worktree. *Why:* `main` says who holds
-which story — a story that still reads planned there gets picked up twice;
-and several sessions can work in one repository at once, so a shared
-working tree would mix their changes into each other's commits.
+Claim the story: set it **in progress** on `main`, commit just that and
+push it, with the user's approval
+([`approvals.commit`](working-rules.md#approvals)). Then create the story's
+branch and worktree from that commit. Everything below happens in the
+worktree. *Why:* `main` says who holds which story — a story that still
+reads planned there gets picked up twice. A claim that stays in a local
+`main` is seen only by the sessions on that machine. Several sessions can
+work in one repository at once, so a shared working tree would mix their
+changes into each other's commits.
 
 ## 3.2 Scenarios red
 
@@ -103,8 +106,18 @@ Then, with the user's approval
 ([`approvals.merge`](working-rules.md#approvals)), integrate the story's
 branch the way the adapter's `merge` says ([adapter.md](../adapter.md)):
 
-- **`local`** (the default): merge it into `main`, push, check that CI
-  actually passed, and remove the worktree.
+- **`local`** (the default), in this order:
+  1. Fetch, and rebase the story's branch onto the remote `main`. If the
+     local `main` has commits the remote lacks (another session's claim,
+     say), push those first; never leave them behind.
+  2. Re-run the local gates and the story's scenarios on the rebased
+     branch. *Why:* the branch was green on an older `main`; what reaches
+     `main` must be green on the current one.
+  3. Fast-forward the local `main` to the branch (`git merge --ff-only`),
+     and push `main`. *Why:* a fast-forward keeps one straight history and
+     keeps the local `main` equal to the remote; pushing the branch straight
+     to the remote `main` leaves the local one behind.
+  4. Check that CI actually passed, and remove the worktree.
 - **`pr`**: push the branch and open a pull request whose body is the
   story, its plans and the review findings with their outcome; check that
   CI actually passed on it, and stop — merging is the team's step. Remove

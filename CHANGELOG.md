@@ -12,6 +12,14 @@ a change to the adapter format is a major version.
   from the same checkout using the existing adapter format.
 - Documented which workflows are shared and how each client runs interviews,
   reviews, approvals and checks.
+- The bug lane claims its issue like a story: set in progress on `main`,
+  committed and pushed before the branch is created.
+- A claim is pushed, not left in a local `main` where only that machine
+  sees it.
+- `merge: local` integrates in a fixed order: fetch, rebase onto the
+  remote `main` (pushing any local-only commits first), gates again,
+  fast-forward the local `main`, push, CI. Branches are never merged from
+  `main`; history stays linear.
 
 ## 0.1.8 — 2026-11-02
 

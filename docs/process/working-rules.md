@@ -112,8 +112,12 @@ often keep every agent working on the code as it is.
   ([approvals](#approvals)). *Why:* they change
   no behaviour — `@pending` keeps the build green — and every role and
   session reads `main`.
-- `main` is kept green: the local gates run before a merge, and a red `main`
-  is fixed before anything else is merged.
+- `main` is kept green: the local gates run before a merge, on the branch
+  rebased onto the remote `main`, and a red `main` is fixed before anything
+  else is merged.
+- History stays linear: a branch is rebased onto `main` and fast-forwarded
+  into it, never merged from `main` into the branch. *Why:* merge commits
+  from `main` into a branch hide what the branch changed and break bisect.
 - Commit with an explicit pathspec on `git commit` itself, and check
   `git show --stat HEAD` afterwards. *Why:* other sessions may have staged
   their own changes; a plain commit takes the whole index.
@@ -126,9 +130,9 @@ steps that otherwise stop a cycle to ask
 
 | Action | With `auto`, done without asking |
 |---|---|
-| `commit` | the commits the process prescribes: a cycle's artifacts and state changes on `main`, and the story's commits on its branch — each with an explicit pathspec |
+| `commit` | the commits the process prescribes: a cycle's artifacts and state changes on `main`, and the story's commits on its branch — each with an explicit pathspec; and the push of a claim (a story or issue set in progress) |
 | `costly_runs` | the first run of a costly suite in a story's fix cycle |
-| `merge` | integrating a closed story the way `merge` says — merge, push, check CI, remove the worktree; or push the branch and open the pull request — only with every local gate green |
+| `merge` | integrating a closed story the way `merge` says — rebase onto the remote `main`, gates, fast-forward the local `main`, push, check CI, remove the worktree; or push the branch and open the pull request — only with every local gate green |
 
 With `auto`, say in one line what you are doing and do it; anything that
 doesn't fit the row — a commit outside the process, a push without green

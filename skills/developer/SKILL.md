@@ -34,8 +34,10 @@ their artifacts and send back what doesn't hold.
    the `tech-lead` skill, whichever owes it. Don't refine or plan it
    yourself. *Why:* a story built on an open "what" or "how" decides it
    without its owner.
-4. Set the story in progress on `main` — a commit of just that, with the
-   user's approval — before creating its worktree. Commits, the first
+4. Set the story in progress on `main` — a commit of just that, pushed,
+   with the user's approval — before creating its worktree. At the merge,
+   follow delivery.md §3.5 in order: rebase onto the remote `main`, gates
+   again, fast-forward the local `main`, push. Commits, the first
    costly run and the merge are asked unless the adapter's `approvals` say
    `auto`; then say what you do in one line and do it
    ([working-rules.md](../../docs/process/working-rules.md#approvals)). *Why:* `main` says who

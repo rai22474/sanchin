@@ -22,6 +22,9 @@ for models, delegation and approvals.
 
 2. Find or create the issue where the adapter keeps issues
    (`base_docs.issues`), following an existing issue's structure.
+   Claim it before diagnosing: set it in progress on `main`, commit just
+   that and push it, then create its branch and worktree from that commit.
+   *Why:* an issue that still reads open is picked up by a second session.
 3. Follow the lane in order. Write the root cause in the issue before
    touching code; the diagnosis is the spec of the fix.
 4. Before fixing, check the escalation rule. If it applies, say so, write
