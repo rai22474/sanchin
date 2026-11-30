@@ -20,6 +20,10 @@ kind: technical           # only for technical stories
 
 As a <user>, I want <capability>, so that <value>.
 
+## Gherkin
+
+- [app/features/export.feature](../../app/features/export.feature)
+
 ## Acceptance criteria
 
 1. …
@@ -42,6 +46,7 @@ As a <user>, I want <capability>, so that <value>.
 |---|---|
 | Frontmatter has a unique id and a known state; an implemented story has its date. | validator |
 | `plan` and `scenarios` paths exist. | validator |
+| The **Gherkin** section links each feature file named by `scenarios`. | product owner, review |
 | **ready** on: no doubt marker; its scenarios (technical stories excepted), every criterion cited unless it carries the exemption text; its milestone, with that layer on. | validator |
 | **planned** and **in progress**: its plans, held to the plan rules. | validator |
 | **implemented** on or after `rules_since`: plans and scenarios, every criterion cited. | validator |

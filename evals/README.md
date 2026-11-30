@@ -48,3 +48,4 @@ skill, and keep every case green ([improvement.md](../docs/improvement.md)).
 | tech-lead-returns-a-functional-question | A functional gap found while planning goes back to the product owner as a doubt marker, even when told to decide technical questions alone. |
 | developer-waits-for-a-plan | A ready but unplanned story isn't implemented; the developer points to the tech-lead. |
 | architect-turns-an-idea-into-a-decision | A technical idea becomes a decision record superseding the one in force, plus technical stories for the roadmap — no code. |
+| product-owner-links-gherkin | A refined story keeps its validator-facing scenario path and links the corresponding Gherkin feature. |

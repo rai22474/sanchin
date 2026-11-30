@@ -45,7 +45,11 @@ the `developer` skill's, and architecture changes are the `architect` skill's.
    *1.3* — and don't set it ready until each letter holds. A story too big
    for the increment is split into stories that each still work on their
    own, never into technical layers.
-5. Before handing a story over, regenerate the derived files. Run
+5. When writing the story, keep its `scenarios` frontmatter paths for the
+   validator and add a Markdown link to each corresponding Gherkin feature
+   file in a **Gherkin** section. Make the link relative to the story file so
+   it opens in the repository browser.
+6. Before handing a story over, regenerate the derived files. Run
    `roadmap --write` with the installed validator when the milestone layer
    is on, then the adapter's `generate` commands. Run `check` with the same
    validator. Diagnose gate failures before patching.
