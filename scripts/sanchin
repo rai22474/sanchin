@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run sanchin's validator with a Python that has PyYAML and the Gherkin parser.
+# Run sanchin's validator with the target project's development dependencies,
+# or an isolated uv environment when this checkout has no project metadata.
 # Usage: scripts/sanchin [--project DIR] check|superseded|gates|hook ...
 # Prefers uv (no install needed); falls back to a python3 that already has both.
 set -euo pipefail
@@ -8,6 +9,20 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export PYTHONPATH="$script_dir${PYTHONPATH:+:$PYTHONPATH}"
 
 if command -v uv >/dev/null 2>&1; then
+  project_root="$(pwd)"
+  args=("$@")
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    case "${args[i]}" in
+      --project)
+        if ((i + 1 < ${#args[@]})); then project_root="${args[i + 1]}"; fi
+        ;;
+      --project=*) project_root="${args[i]#--project=}" ;;
+    esac
+  done
+  if [ -f "$project_root/pyproject.toml" ]; then
+    export UV_CACHE_DIR="${UV_CACHE_DIR:-$project_root/.cache/uv}"
+    exec uv run --quiet --project "$project_root" --group dev python3 -m sanchin_validator "$@"
+  fi
   exec uv run --quiet --no-project --with pyyaml --with gherkin-official==42.0.1 python3 -m sanchin_validator "$@"
 fi
 exec python3 -m sanchin_validator "$@"
