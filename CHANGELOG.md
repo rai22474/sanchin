@@ -5,6 +5,18 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## 0.1.10 — 2026-12-05
+
+A closed record may follow a moved document.
+
+- The immutability check accepts a diff in an implemented story or its
+  plans that only changes link targets: with every markdown link's target
+  emptied on both sides, the texts are equal. Reorganizing the docs no
+  longer forces a choice between a broken link and an edited record. The
+  link text, the prose and anything outside a link still may not change,
+  and the link validator still checks the new target.
+- The product owner links each story to its Gherkin feature files.
+
 ## 0.1.9 — 2026-11-29
 
 Codex support; claims are pushed and issues claimed; `merge: local` integrates by rebase and fast-forward.
