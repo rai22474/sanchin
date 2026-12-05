@@ -56,4 +56,4 @@ As a <user>, I want <capability>, so that <value>.
 | A delta's `+` scenarios (ready on) and `~` scenarios (implemented) carry this story's trace; a rename says `(no trace: …)` on its line. | validator |
 | The story says only the "what": no code, no current state. | review |
 | The story is SMART — specific, measurable, achievable, relevant, time-bound (fits `stories.increment`) — [process/product.md](../process/product.md#13-stories-from-a-narrative). | product owner at ready; tech-lead re-checks A and T against the plans |
-| An implemented story, and its plans, are never edited after the commit that set it implemented (skipped without git, for `stories.legacy`, and while the close isn't committed). | validator |
+| An implemented story, and its plans, are never edited after the commit that set it implemented (skipped without git, for `stories.legacy`, and while the close isn't committed). A diff that only changes link targets — the texts equal once every markdown link's target is emptied — is not an edit: a moved document doesn't leave closed records with broken links. | validator |

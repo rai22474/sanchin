@@ -221,8 +221,8 @@ class ValidatorTest(unittest.TestCase):
             capture_output=True,
         )
 
-    def close_story_in_git(self):
-        self.project.write("docs/plans/p.md", PLAN_IMPLEMENTED)
+    def close_story_in_git(self, plan=None):
+        self.project.write("docs/plans/p.md", plan or PLAN_IMPLEMENTED)
         self.project.write(
             "docs/stories/story-1.md",
             story("ST-1", "implemented", "date: 2026-02-01\nplan: docs/plans/p.md\n"),
@@ -250,6 +250,32 @@ class ValidatorTest(unittest.TestCase):
         (self.project.root / "docs/plans/p.md").write_text(PLAN_IMPLEMENTED + "\nlater note\n")
         self.git("commit", "-q", "-am", "touch plan")
         self.assertIn("docs/plans/p.md", self.immutability_errors()[0])
+
+    def close_story_linking_to_a_moved_doc(self):
+        self.project.write("docs/old/a.md", "# A\n")
+        self.close_story_in_git(PLAN_IMPLEMENTED + "\nSee [a](../old/a.md#x).\n")
+        self.git("mv", "docs/old/a.md", "docs/new-a.md")
+        return self.project.root / "docs/plans/p.md"
+
+    def test_changing_only_link_targets_in_a_closed_record_passes(self):
+        plan = self.close_story_linking_to_a_moved_doc()
+        plan.write_text(plan.read_text().replace("../old/a.md#x", "../new-a.md"))
+        self.assertEqual(self.immutability_errors(), [])
+
+    def test_changing_a_link_text_in_a_closed_record_fails(self):
+        plan = self.close_story_linking_to_a_moved_doc()
+        plan.write_text(plan.read_text().replace("[a](../old/a.md#x)", "[new a](../new-a.md)"))
+        self.assertEqual(len(self.immutability_errors()), 1)
+
+    def test_changing_prose_next_to_a_link_target_in_a_closed_record_fails(self):
+        plan = self.close_story_linking_to_a_moved_doc()
+        plan.write_text(plan.read_text().replace("See [a](../old/a.md#x).", "Read [a](../new-a.md)."))
+        self.assertEqual(len(self.immutability_errors()), 1)
+
+    def test_deleting_a_closed_plan_fails(self):
+        plan = self.close_story_linking_to_a_moved_doc()
+        plan.unlink()
+        self.assertEqual(len(self.immutability_errors()), 1)
 
     def test_story_closed_before_the_rules_may_be_edited_while_adopting(self):
         self.close_story_in_git()
