@@ -5,7 +5,7 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
-## Unreleased
+## 0.1.11 — 2026-12-06
 
 `main` holds every story's state; worktrees follow it ([0023](docs/decisions/0023-main-holds-the-state.md)).
 
