@@ -347,6 +347,9 @@ scripts/sanchin superseded [--write]     # print / rewrite the superseded-by tab
 scripts/sanchin gates --level pre-push FILE…   # run the project's gates of one level
 scripts/sanchin git-hook pre-commit|pre-push   # the body of a git hook
 scripts/sanchin trust                    # approve gates for the Claude Code edit hook
+scripts/sanchin state [ID…]              # each story's state as the local main has it
+scripts/sanchin set-state ID STATE       # commit one state change on main (--push for a claim)
+scripts/sanchin sync [--publish]         # rebase this worktree onto main (and publish artifacts)
 ```
 
 Exit code `0` means clean, `1` rule violations, `2` a missing or invalid
@@ -410,6 +413,7 @@ in [docs/decisions/](docs/decisions/index.md).
 | [0020](docs/decisions/0020-short-increments-smart-stories.md) | Short increments, SMART stories | An agent writes faster than anyone can check; a short increment bounds what is built on a wrong turn. |
 | [0021](docs/decisions/0021-wiki-as-memory.md) | The wiki is the project's memory | Sessions start cold and chats are lost; what isn't written in the repository isn't remembered. |
 | [0022](docs/decisions/0022-claude-code-and-codex.md) | Distribute the shared process in Claude Code and Codex | Each client loads the same process through its own entry points. |
+| [0023](docs/decisions/0023-main-holds-the-state.md) | `main` holds every story's state; worktrees follow it | A worktree's copy of a story ages from the moment it was branched. |
 
 </details>
 

@@ -6,11 +6,12 @@
 
 ## 3.1 Start
 
-Claim the story: set it **in progress** on `main`, commit just that and
-push it, with the user's approval
-([`approvals.commit`](working-rules.md#approvals)). Then create the story's
-branch and worktree from that commit. Everything below happens in the
-worktree. *Why:* `main` says who holds which story — a story that still
+Claim the story: `scripts/sanchin set-state <id> in_progress --push`, with
+the user's approval ([`approvals.commit`](working-rules.md#approvals)). It
+commits just that on `main`, pushes it, and refuses if `main` already
+reads the story in progress. Then create the story's branch and worktree
+from that commit. Everything below happens in the worktree, kept rebased
+on the local `main` (`scripts/sanchin sync`). *Why:* `main` says who holds which story — a story that still
 reads planned there gets picked up twice. A claim that stays in a local
 `main` is seen only by the sessions on that machine. Several sessions can
 work in one repository at once, so a shared working tree would mix their

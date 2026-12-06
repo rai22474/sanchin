@@ -145,7 +145,9 @@ the stories that deliver it ([artifacts/layers-and-roadmap.md](../artifacts/laye
 the story in a milestone (`milestone:` in its frontmatter), regenerate the
 derived files — the milestone tables (`sanchin roadmap --write`), and
 whatever the project's own commands in the adapter's `generate` list
-produce — and set the story **ready**. A project that generates its roadmap
+produce — bring the work to `main` (`scripts/sanchin sync --publish` from
+a worktree), and set the story **ready** with `scripts/sanchin set-state
+<id> ready`, which regenerates the derived files in the same commit. A project that generates its roadmap
 with its own script keeps the milestone layer off and lists the script in
 `generate`.
 A milestone's state — planned, in progress, closed — is the product

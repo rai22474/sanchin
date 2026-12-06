@@ -7,8 +7,11 @@
 1. **The issue is the spec**: symptom, root cause once known, goal.
 2. **Claim it** as in 3.1: set the issue in progress on `main` (in the
    project's own state term), commit just that and push it, then create
-   the branch and worktree from that commit. *Why:* an issue that still
-   reads open is picked up by a second session.
+   the branch and worktree from that commit. Read an issue's state from
+   `main` (`git show main:<path>`), not from a worktree's copy; `sanchin
+   set-state` covers stories only, so commit the claim in the checkout
+   that has `main`, with a pathspec. *Why:* an issue that still reads open
+   is picked up by a second session.
 3. **Diagnose first**: reproduce, find the root cause, write it in the
    issue before touching code.
 4. **Regression scenario red**: a test that fails because of the bug.

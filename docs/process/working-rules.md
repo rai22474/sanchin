@@ -112,6 +112,27 @@ often keep every agent working on the code as it is.
   ([approvals](#approvals)). *Why:* they change
   no behaviour — `@pending` keeps the build green — and every role and
   session reads `main`.
+- **`main` holds the state.** A story's state is what the local `main` has
+  committed: read it with `scripts/sanchin state`, never from a worktree's
+  checkout. Change it only with `scripts/sanchin set-state <id> <state>`,
+  which commits that change on `main` — in the checkout that has `main`,
+  derived files regenerated in the same commit — and refuses a move
+  [states.md](states.md) doesn't allow, such as claiming a story already
+  in progress. Then it rebases the current worktree onto `main`.
+  *Why:* a worktree is a snapshot of `main` from when it was branched; its
+  copy of every other story ages from then on, and a session that reads it
+  can take a story someone else holds
+  ([0023](../decisions/0023-main-holds-the-state.md)).
+- **Worktrees follow `main`.** Run `scripts/sanchin sync` when a session
+  starts in a worktree and before each hand-off: it rebases the branch
+  onto the local `main` (a dirty, pushed or conflicting branch is left as
+  it is, and reported). The Claude Code plugin runs it at session start;
+  the adapter's `session.sync_on_start` turns that to a warning (`warn`)
+  or off (`off`). Product and planning work done in a worktree reaches
+  `main` with `scripts/sanchin sync --publish`, a fast-forward that
+  accepts only docs and feature files; code reaches it only through the
+  merge. *Why:* a branch that lags `main` hides the decisions taken since,
+  and artifacts left on a branch are invisible to every other session.
 - `main` is kept green: the local gates run before a merge, on the branch
   rebased onto the remote `main`, and a red `main` is fixed before anything
   else is merged.

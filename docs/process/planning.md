@@ -57,5 +57,7 @@ go back to the plan, or to the story through the product owner. *Why:* an
 inconsistency between spec artifacts is cheapest to fix before code
 depends on it.
 
-Write the planning retro in the plan's **Retro** section (*Planning*), set
-the story **planned**, and stop: it is ready for `developer`.
+Write the planning retro in the plan's **Retro** section (*Planning*),
+bring the plans to `main` (`scripts/sanchin sync --publish` from a
+worktree), set the story **planned** with `scripts/sanchin set-state <id>
+planned`, and stop: it is ready for `developer`.

@@ -83,6 +83,7 @@ models:                        # Claude Code only; per role: opus | sonnet | hai
 
 session:
   fresh_per_cycle: block       # Claude Code only: block (default) | warn | off — a role's cycle starts in a fresh session
+  sync_on_start: rebase        # Claude Code only: rebase (default) | warn | off — a worktree starts rebased on the local main
 
 approvals:                     # optional, the user's to write; each: ask (default) | auto
   commit: auto                 # the commits the process prescribes, on main and on the story's branch
@@ -128,7 +129,7 @@ gates:
 | `layers` | skills, validator | `epic`, `narrative`, `milestone`. Off by default. The product owner walks them in that order and skips a layer that is off ([process/product.md](process/product.md#1-product-cycle)). |
 | `components` | skills, validator | `{component}` in any glob expands to each one. |
 | `merge` | developer, maintainer | How a closed story or fix reaches `main`: `local` (default) merges it, `pr` opens a pull request and leaves the merge to the team ([process/delivery.md](process/delivery.md#35-close-retro-and-merge)). |
-| `generate` | product owner, developer | Commands that regenerate the project's own derived files (narrative and epic states, a roadmap its own script builds); the roles run them at every hand-off that changes a state. A project whose script builds its milestones keeps the `milestone` layer off. |
+| `generate` | product owner, developer | Commands that regenerate the project's own derived files (narrative and epic states, a roadmap its own script builds); `sanchin set-state` runs them in the checkout that has `main` and commits what they change with the state. A project whose script builds its milestones keeps the `milestone` layer off. |
 | `base_docs.*` | skills | Where the four base documents, decisions, issues, proposals and templates live. |
 | `docs.*` | validator | Progressive-context rules ([context.md](context.md)). |
 | `stories.*` | validator, skills | Story rules ([artifacts/story.md](artifacts/story.md#story)). `rules_since` lets a project adopt the traceability rules without rewriting history; `legacy` lists stories (paths from the project root) that predate the rules — implemented ones that may lack a date, and ones already in flight when the project adopted sanchin, which may lack scenarios. `increment` is the short increment a story must fit, from ready to merged — free text the product owner and tech-lead size stories against ([process/product.md](process/product.md#13-stories-from-a-narrative)). |
@@ -137,6 +138,7 @@ gates:
 | `models.*` | Claude Code skills | The model per role — `product_owner`, `tech_lead`, `developer`, `architect`, `maintainer`, `reviewer`, `coach` — one of `opus`, `sonnet`, `haiku`, `fable`, `inherit` (default). The role's sub-agents run on it; the role itself, on starting, says so when the session runs another, and goes on ([process/working-rules.md](process/working-rules.md#models)). |
 | `approvals.*` | skills, hook | `commit`, `costly_runs`, `merge`: `ask` (default) or `auto`, done without asking — the steps each covers are in [process/working-rules.md](process/working-rules.md#approvals). Only the user sets these values. A Claude Code hook guards this section. Client tool permissions still apply. |
 | `session.fresh_per_cycle` | Claude Code prompt hook | `block` (default), `warn` or `off`: what the prompt hook does when a role's skill is invoked in a session another role already used ([process/working-rules.md](process/working-rules.md#one-session-per-cycle)). |
+| `session.sync_on_start` | Claude Code session hook | `rebase` (default), `warn` or `off`: what the session-start hook does when the session's worktree is behind the local `main` — rebase its branch (`sanchin sync`), only say so, or nothing ([process/working-rules.md](process/working-rules.md#git-close-to-trunk-based)). |
 | `roadmap.*` | validator, product owner | Required with the `milestone` layer: where milestones live, the regex for a milestone's state line (a `state` group), and its three state values. Each story names its milestone (`keys.milestone`); `sanchin roadmap --write` regenerates each milestone's stories table ([artifacts/layers-and-roadmap.md](artifacts/layers-and-roadmap.md#roadmap)). |
 | `acceptance.*` | developer, maintainer | How to run acceptance scenarios, and whether a run is costly. |
 | `plans.*` | validator | Plan rules ([artifacts/plan.md](artifacts/plan.md#plan)). In `constitution.globs`, `{component}` expands to the plan's own component — the first component named in the plan's path — so a plan answers the global rules plus its component's; a plan whose path names no component answers every component's. |

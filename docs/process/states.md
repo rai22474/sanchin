@@ -22,6 +22,13 @@ story is planned again, the developer rebases onto `main` and goes on.
 *Why:* a question answered by the wrong role is a decision taken without its
 owner.
 
+The state is what the local `main` says: read it with `scripts/sanchin
+state`, change it with `scripts/sanchin set-state`, which allows only the
+moves above — one step forward, or back to the owner (ready to pending,
+planned or in progress to ready); implemented comes with the close commit
+([working-rules.md](working-rules.md#git-close-to-trunk-based)). *Why:* a
+worktree's copy of a story ages from the moment it was branched.
+
 Nothing a role decides lives only in the chat: it is written in the wiki —
 story, scenarios, plan, decision record, issue — in the same commit as the
 work, once the user confirms it ([context.md](../context.md)). *Why:* the next

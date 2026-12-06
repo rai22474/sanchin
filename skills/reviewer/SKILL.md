@@ -12,7 +12,9 @@ description: >-
 Resolve Sanchin resources from the package root. In Claude Code that is
 `${CLAUDE_PLUGIN_ROOT}`. In hand-offs, use `/sanchin:<role>` in Claude Code
 and `$sanchin-<role>` in Codex.
-Project artifacts and commands use the active project or story worktree.
+Project artifacts and commands use the active project or story worktree;
+a story's state is read from `main` with `scripts/sanchin state` and changed
+with `scripts/sanchin set-state` ([main holds the state](../../docs/process/working-rules.md#git-close-to-trunk-based)).
 Follow [platform working rules](../../docs/process/working-rules.md)
 for models, delegation and approvals.
 

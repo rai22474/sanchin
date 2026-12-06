@@ -39,6 +39,7 @@ artifacts from the repository. See the [full list of roles](../README.md#roles).
 | Interviews and reviews | Follow the shared [grill](process/working-rules.md#grills) and [generic review](process/working-rules.md#generic-review) rules. The marketplace dependency belongs to the Claude Code plugin. |
 | Models and session enforcement | Select the model in Codex and start a fresh session at hand-off. `models` and `session.fresh_per_cycle` configure Claude Code behavior. |
 | Approvals | The adapter expresses the user's Sanchin approvals. Codex and the workspace still enforce their own permissions. |
+| Sync with `main` | Run `scripts/sanchin sync` when a session starts in a worktree; `session.sync_on_start` configures the Claude Code session hook, which Codex doesn't install. `state`, `set-state` and `sync --publish` work the same ([working rules](process/working-rules.md#git-close-to-trunk-based)). |
 | Validation | Use `scripts/sanchin check` at hand-offs and configure Git hooks or CI as needed. Run edit gates explicitly as described in [Gates](gates.md). The Codex installation does not register edit, prompt or adapter guard hooks. |
 | Gate trust | The `trust` skill and its approval record are for the Claude Code edit hook. Git hooks, CI and explicit gate commands work independently. |
 

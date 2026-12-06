@@ -1,4 +1,4 @@
-"""Command line: `sanchin check`, `roadmap`, `superseded`, `gates`, `git-hook`, `trust`, `hook`, `prompt-hook`, `adapter-guard`.
+"""Command line: `sanchin check`, `roadmap`, `superseded`, `gates`, `git-hook`, `trust`, `state`, `set-state`, `sync`, `hook`, `prompt-hook`, `session-hook`, `adapter-guard`.
 
 Run it through `scripts/sanchin`, which finds a Python with PyYAML.
 Reference: docs/validator.md.
@@ -16,6 +16,7 @@ from .config import ADAPTER_PATH, AdapterError, Config, MissingAdapterError, loa
 from .docs import check_docs
 from .gates import gates_for, run_gates
 from .trust import is_trusted, repository_key, trust
+from .trunk import TrunkError, behind_trunk, set_state, state_rows, sync
 
 TRUST_COMMAND = shlex.quote(str(Path(__file__).resolve().parents[1] / "sanchin"))
 from .immutability import immutability_problems
@@ -30,7 +31,7 @@ CHECKS = ("docs", "stories", "plans")
 def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
-    if arguments.handler in (run_hook, run_prompt_hook, run_adapter_guard):
+    if arguments.handler in (run_hook, run_prompt_hook, run_session_hook, run_adapter_guard):
         return arguments.handler(arguments)
     project_root = Path(arguments.project).resolve()
     try:
@@ -210,6 +211,80 @@ def run_prompt_hook(arguments) -> int:
             "hookEventName": "UserPromptSubmit",
             "additionalContext": "Before anything else, tell the user, in one line: " + message,
         }}))
+    return 0
+
+
+def run_state(config: Config, arguments) -> int:
+    try:
+        rows = state_rows(config, arguments.ids, arguments.state)
+    except TrunkError as error:
+        print(f"sanchin: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(rows) if rows else "sanchin: no story matches")
+    return 0
+
+
+def run_set_state(config: Config, arguments) -> int:
+    try:
+        done = set_state(config, arguments.id, arguments.state, push=arguments.push, message=arguments.message)
+    except TrunkError as error:
+        print(f"sanchin: {error}", file=sys.stderr)
+        return 1
+    for line in done:
+        print(f"sanchin: {line}")
+    return 0
+
+
+SYNC_FAILURES = ("dirty", "pushed-branch", "conflict", "refused")
+
+
+def run_sync(config: Config, arguments) -> int:
+    try:
+        result = sync(config, publish=arguments.publish)
+    except TrunkError as error:
+        print(f"sanchin: {error}", file=sys.stderr)
+        return 1
+    print(f"sanchin: {result.message}", file=sys.stderr if result.status in SYNC_FAILURES else sys.stdout)
+    return 1 if result.status in SYNC_FAILURES else 0
+
+
+def run_session_hook(arguments) -> int:
+    """SessionStart hook: a story worktree starts from what `main` says.
+
+    `main` holds every story's state; a worktree behind it shows states that
+    have moved since. The adapter's `session.sync_on_start` says whether to
+    rebase the worktree's branch onto the local `main`, only warn, or stay
+    silent. Never blocks: a session must start even when the sync can't.
+    """
+    payload = json.load(sys.stdin)
+    cwd = Path(payload.get("cwd") or arguments.project).resolve()
+    root = _working_tree(cwd / "session") or Path(arguments.project).resolve()
+    try:
+        config = load_config(root)
+    except AdapterError:
+        return 0
+    if config.sync_on_start == "off":
+        return 0
+    try:
+        if config.sync_on_start == "warn":
+            behind = behind_trunk(root)
+            if not behind:
+                return 0
+            message = f"sanchin: this worktree is {behind} commit(s) behind the local main; run `scripts/sanchin sync` before reading any story's state."
+        else:
+            result = sync(config)
+            if result.status in ("trunk", "up-to-date"):
+                return 0
+            message = f"sanchin: {result.message}."
+    except TrunkError as error:
+        message = f"sanchin: couldn't sync this worktree with main: {error}"
+    print(json.dumps({
+        "systemMessage": message,
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": message + " A story's state is what main says: read it with `scripts/sanchin state`.",
+        },
+    }))
     return 0
 
 
@@ -426,11 +501,29 @@ def _parser() -> argparse.ArgumentParser:
     trust_command = commands.add_parser("trust", help="approve the adapter's current gates, so the hook may run them")
     trust_command.set_defaults(handler=run_trust)
 
+    state = commands.add_parser("state", help="each story's state as the local main has it committed")
+    state.add_argument("ids", nargs="*", help="only these story ids")
+    state.add_argument("--state", help="only stories in this state (sanchin's name or the project's value)")
+    state.set_defaults(handler=run_state)
+
+    set_state_command = commands.add_parser("set-state", help="commit one story state change on the local main, then sync this worktree")
+    set_state_command.add_argument("id")
+    set_state_command.add_argument("state", help="sanchin's name (ready, planned, in_progress…) or the project's value")
+    set_state_command.add_argument("--push", action="store_true", help="push main afterwards (a claim is always pushed)")
+    set_state_command.add_argument("--message", help="commit message (default: '<id>: <state>')")
+    set_state_command.set_defaults(handler=run_set_state)
+
+    sync_command = commands.add_parser("sync", help="rebase this worktree's branch onto the local main")
+    sync_command.add_argument("--publish", action="store_true", help="then fast-forward main to the branch, if it holds only docs and feature files")
+    sync_command.set_defaults(handler=run_sync)
+
     hook = commands.add_parser("hook", help="PostToolUse hook entry point (reads the hook payload on stdin)")
     hook.set_defaults(handler=run_hook)
 
     prompt_hook = commands.add_parser("prompt-hook", help="UserPromptSubmit hook entry point: one session per role cycle")
     prompt_hook.set_defaults(handler=run_prompt_hook)
+    session_hook = commands.add_parser("session-hook", help="SessionStart hook entry point: sync a story worktree with the local main")
+    session_hook.set_defaults(handler=run_session_hook)
     adapter_guard = commands.add_parser("adapter-guard", help="PreToolUse hook entry point: Claude may not change the adapter's approvals")
     adapter_guard.set_defaults(handler=run_adapter_guard)
     return parser

@@ -102,6 +102,10 @@ MERGE_MODES = ("local", "pr")
 MODEL_ROLES = ("product_owner", "tech_lead", "developer", "architect", "maintainer", "reviewer", "coach")
 MODEL_VALUES = ("inherit", "opus", "sonnet", "haiku", "fable")
 FRESH_PER_CYCLE_MODES = ("block", "warn", "off")
+# What the session-start hook does with a worktree whose branch is behind
+# the local `main` (docs/process/working-rules.md#main-holds-the-state).
+SYNC_ON_START_MODES = ("rebase", "warn", "off")
+SESSION_KEYS = ("fresh_per_cycle", "sync_on_start")
 # Actions the user may pre-approve (docs/adapter.md#approvals); every one
 # not set to `auto` is asked before it is done.
 APPROVAL_ACTIONS = ("commit", "costly_runs", "merge")
@@ -123,6 +127,8 @@ class Config:
     gates: tuple[Gate, ...] = field(default_factory=tuple)
     models: dict[str, str] = field(default_factory=dict)
     fresh_per_cycle: str = "block"
+    sync_on_start: str = "rebase"
+    generate: tuple[str, ...] = field(default_factory=tuple)
     approvals: dict[str, str] = field(default_factory=lambda: dict.fromkeys(APPROVAL_ACTIONS, "ask"))
 
 
@@ -155,7 +161,9 @@ def build_config(project_root: Path, raw: dict) -> Config:
         roadmap=_roadmap_config(project_root, raw),
         gates=tuple(_gate(entry) for entry in raw.get("gates", [])),
         models=_models(_optional_section(raw, "models")),
-        fresh_per_cycle=_fresh_per_cycle(_optional_section(raw, "session")),
+        fresh_per_cycle=_session_mode(_optional_section(raw, "session"), "fresh_per_cycle", FRESH_PER_CYCLE_MODES, "block"),
+        sync_on_start=_session_mode(_optional_section(raw, "session"), "sync_on_start", SYNC_ON_START_MODES, "rebase"),
+        generate=_generate(raw),
         approvals=approvals(raw),
     )
 
@@ -182,14 +190,21 @@ def _models(raw: dict) -> dict[str, str]:
     return {role: str(model) for role, model in raw.items()}
 
 
-def _fresh_per_cycle(raw: dict) -> str:
-    unknown = set(raw) - {"fresh_per_cycle"}
+def _session_mode(raw: dict, key: str, modes: tuple[str, ...], default: str) -> str:
+    unknown = set(raw) - set(SESSION_KEYS)
     if unknown:
-        raise AdapterError(f"session has unknown keys {sorted(unknown)}; allowed: ['fresh_per_cycle']")
-    mode = raw.get("fresh_per_cycle", "block")
-    if mode not in FRESH_PER_CYCLE_MODES:
-        raise AdapterError(f"session.fresh_per_cycle is {mode!r}; allowed: {list(FRESH_PER_CYCLE_MODES)}")
+        raise AdapterError(f"session has unknown keys {sorted(unknown)}; allowed: {list(SESSION_KEYS)}")
+    mode = raw.get(key, default)
+    if mode not in modes:
+        raise AdapterError(f"session.{key} is {mode!r}; allowed: {list(modes)}")
     return mode
+
+
+def _generate(raw: dict) -> tuple[str, ...]:
+    commands = raw.get("generate") or []
+    if not isinstance(commands, list) or not all(isinstance(command, str) for command in commands):
+        raise AdapterError("generate must be a list of shell commands")
+    return tuple(commands)
 
 
 def expand_components(patterns, components: tuple[str, ...]) -> tuple[str, ...]:

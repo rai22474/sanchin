@@ -31,3 +31,4 @@ extends the distribution and scopes the Claude-specific details in earlier recor
 | [0020](0020-short-increments-smart-stories.md) | Short increments, SMART stories |
 | [0021](0021-wiki-as-memory.md) | The wiki is the project's memory |
 | [0022](0022-claude-code-and-codex.md) | Distribute the shared process in Claude Code and Codex |
+| [0023](0023-main-holds-the-state.md) | `main` holds every story's state; worktrees follow it |

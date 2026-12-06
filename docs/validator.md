@@ -29,8 +29,12 @@ scripts/sanchin superseded [--write]     # print / rewrite the superseded-by tab
 scripts/sanchin gates --level pre-push FILE…   # run the project's gates of one level
 scripts/sanchin git-hook pre-commit|pre-push   # body of a git hook (gates.md#git-hooks)
 scripts/sanchin trust                    # approve the adapter's gates for the hook (gates.md#trust)
+scripts/sanchin state [ID…] [--state S]  # each story's state as the local main has it committed
+scripts/sanchin set-state ID STATE [--push]    # commit one state change on main, then sync this worktree
+scripts/sanchin sync [--publish]         # rebase this worktree onto main; --publish: fast-forward main to it (docs and features only)
 scripts/sanchin hook                     # Claude Code PostToolUse entry point
 scripts/sanchin prompt-hook              # Claude Code UserPromptSubmit entry point
+scripts/sanchin session-hook             # Claude Code SessionStart entry point
 scripts/sanchin adapter-guard            # Claude Code PreToolUse entry point
 ```
 

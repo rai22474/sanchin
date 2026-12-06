@@ -5,6 +5,25 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+`main` holds every story's state; worktrees follow it ([0023](docs/decisions/0023-main-holds-the-state.md)).
+
+- `sanchin state` lists each story's state as the local `main` has it
+  committed, and flags where the current checkout says something else.
+- `sanchin set-state <id> <state>` commits one state change on `main`, in
+  the checkout that has it, with the derived files (`roadmap --write`,
+  `generate`) in the same commit; it allows only the moves of the process,
+  so a story already in progress can't be claimed again. `--push` pushes
+  the claim. It then rebases the current worktree onto `main`.
+- `sanchin sync` rebases the current worktree's branch onto the local
+  `main`, leaving a dirty, pushed or conflicting branch as it is;
+  `--publish` then fast-forwards `main` to a branch that holds only docs
+  and feature files.
+- The Claude Code plugin runs the sync when a session starts; the adapter's
+  `session.sync_on_start` (`rebase`, `warn`, `off`) configures it.
+- The skills read and change states only through these commands.
+
 ## 0.1.10 — 2026-12-05
 
 A closed record may follow a moved document.
