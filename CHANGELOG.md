@@ -5,6 +5,18 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+Refining and planning claim their story too ([0023](docs/decisions/0023-main-holds-the-state.md#revision--2026-12-06-claims-for-refining-and-planning)).
+
+- `sanchin claim <id>` writes the story's `holder` (the worktree's
+  branch) on `main`; a second claim, or a state move by anyone but the
+  holder, is refused. `set-state` clears the holder; `sanchin release`
+  drops it (`--force` for someone else's). `state` shows who holds each
+  story. New adapter key `stories.keys.holder` (default `holder`).
+- The product owner and the tech-lead check the story on `main` and claim
+  it before they start.
+
 ## 0.1.11 — 2026-12-06
 
 `main` holds every story's state; worktrees follow it ([0023](docs/decisions/0023-main-holds-the-state.md)).

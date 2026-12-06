@@ -123,6 +123,16 @@ often keep every agent working on the code as it is.
   copy of every other story ages from then on, and a session that reads it
   can take a story someone else holds
   ([0023](../decisions/0023-main-holds-the-state.md)).
+- **Claim before refining or planning.** Before the product owner refines
+  an existing story, or the tech-lead plans one, check it on `main`
+  (`scripts/sanchin state <id>`) and claim it from the worktree's branch
+  with `scripts/sanchin claim <id> --push`. A claim writes the story's
+  `holder` on `main`; another session's claim is refused, and so is its
+  state move. The holder's hand-off (`set-state`) clears it;
+  `scripts/sanchin release <id>` drops a claim without a move (`--force`
+  for someone else's, with the user's say). Delivery claims by moving the
+  story to in progress. *Why:* refining and planning take hours too, and
+  two sessions on one story write two answers to the same question.
 - **Worktrees follow `main`.** Run `scripts/sanchin sync` when a session
   starts in a worktree and before each hand-off: it rebases the branch
   onto the local `main` (a dirty, pushed or conflicting branch is left as

@@ -35,7 +35,9 @@ that can't ship alone can't be verified alone either.
 ## 1.3 Stories from a narrative
 
 Grill the narrative into stories — behaviour only: what the user sees,
-edge cases, what counts as done; never the "how".
+edge cases, what counts as done; never the "how". An existing story is
+refined only once claimed: check it on `main` and run `scripts/sanchin
+claim <id> --push` ([working-rules.md](working-rules.md#git-close-to-trunk-based)).
 
 **Short increments.** A story is the smallest change that gives the user
 something they can see working, and it goes from ready to merged in one

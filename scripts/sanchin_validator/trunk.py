@@ -5,7 +5,10 @@
 - `set-state`: one state change, committed on `main` in the checkout that
   has it, derived files regenerated in the same commit, then the current
   worktree rebased onto it. Only the moves of docs/process/states.md are
-  allowed, so a story already claimed can't be claimed twice;
+  allowed, so a story already claimed can't be claimed twice. A move
+  releases the story's holder, and only the holder may make it;
+- `claim` / `release`: record on `main` which branch refines or plans a
+  pending or ready story (its `holder` field), or remove it;
 - `sync`: rebase the current worktree's branch onto the local `main`;
   `--publish` also fast-forwards `main` to the branch when the branch
   carries only artifacts (docs and feature files).
@@ -36,6 +39,10 @@ TRANSITIONS = {
     "planned": ("in_progress", "ready"),
     "in_progress": ("ready",),
 }
+# The states a refining or planning session claims a story in: the product
+# owner refines a pending one, the tech-lead plans a ready one. Delivery
+# claims by moving the story to in progress.
+CLAIMABLE = ("pending", "ready")
 
 
 class TrunkError(Exception):
@@ -97,7 +104,7 @@ def stories_on_trunk(config: Config) -> list[Story]:
 
 
 def state_rows(config: Config, wanted_ids: list[str], wanted_state: str | None) -> list[str]:
-    """One line per story: id, state on `main`, path; and this checkout's state when it differs."""
+    """One line per story: id, state on `main`, path; who holds it, and this checkout's state when it differs."""
     here = {story.get(config.stories.id_key): story.get(config.stories.state_key) for story in load_stories(config)[0]}
     wanted_value = _state_value(config, wanted_state) if wanted_state else None
     rows = []
@@ -108,21 +115,18 @@ def state_rows(config: Config, wanted_ids: list[str], wanted_state: str | None) 
         if wanted_value and value != wanted_value:
             continue
         row = f"{story_id}\t{value}\t{story.path.relative_to(config.project_root).as_posix()}"
+        holder = story.get(config.stories.holder_key)
+        if holder:
+            row += f"\t(held by {holder})"
         if story_id in here and here[story_id] != value:
             row += f"\t(this checkout: {here[story_id]})"
         rows.append(row)
     return rows
 
 
-def set_state(config: Config, story_id: str, target: str, push: bool = False, message: str | None = None) -> list[str]:
-    """Commit one state change on `main`; returns what was done, line by line."""
-    trunk_root = trunk_checkout(config.project_root)
-    if trunk_root is None:
-        raise TrunkError(f"no checkout has {TRUNK} checked out; check it out in the main working tree")
-    trunk_config = load_config(trunk_root)
-    story = next((s for s in stories_on_trunk(trunk_config) if s.get(trunk_config.stories.id_key) == story_id), None)
-    if story is None:
-        raise TrunkError(f"{story_id}: no such story on {TRUNK}")
+def set_state(config: Config, story_id: str, target: str, push: bool = False, message: str | None = None, as_name: str | None = None) -> list[str]:
+    """Commit one state change on `main`, releasing the story's holder; returns what was done, line by line."""
+    trunk_root, trunk_config, story = _story_on_trunk(config, story_id)
     keys = trunk_config.stories
     current, wanted = state_name(trunk_config, story), _state_name(trunk_config, target)
     old_value, new_value = story.get(keys.state_key) or "", keys.states[wanted]
@@ -131,6 +135,71 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
     if wanted not in TRANSITIONS.get(current or "", ()):
         allowed = ", ".join(keys.states[name] for name in TRANSITIONS.get(current or "", ())) or "none"
         raise TrunkError(f"{story_id} is {old_value} on {TRUNK}; it may move to: {allowed}")
+    holder = story.get(keys.holder_key)
+    if holder and holder != (as_name or _holder_name(config, required=False)):
+        raise TrunkError(f"{story_id} is held by {holder}; only its holder moves it (or `sanchin release {story_id} --force`)")
+    text = _with_state(story.text, keys.state_key, old_value, new_value)
+    text = _without_field(text, keys.holder_key)
+    return _commit_on_trunk(config, trunk_root, trunk_config, story, text, message or f"{story_id}: {new_value}",
+                            f"{story_id}: {old_value} -> {new_value}", push)
+
+
+def claim(config: Config, story_id: str, push: bool = False, as_name: str | None = None) -> list[str]:
+    """Record on `main` who refines or plans a story, so no other session takes it meanwhile."""
+    trunk_root, trunk_config, story = _story_on_trunk(config, story_id)
+    keys = trunk_config.stories
+    current = state_name(trunk_config, story)
+    if current not in CLAIMABLE:
+        allowed = ", ".join(keys.states[name] for name in CLAIMABLE)
+        raise TrunkError(f"{story_id} is {story.get(keys.state_key)} on {TRUNK}; only a story that is {allowed} is claimed this way")
+    name = as_name or _holder_name(config, required=True)
+    holder = story.get(keys.holder_key)
+    if holder == name:
+        return [f"{story_id} is already held by {name}"]
+    if holder:
+        raise TrunkError(f"{story_id} is held by {holder}; it is someone else's until they hand it over or release it")
+    text = _with_field_after(story.text, keys.state_key, keys.holder_key, name)
+    return _commit_on_trunk(config, trunk_root, trunk_config, story, text, f"{story_id}: held by {name}",
+                            f"{story_id}: held by {name}", push)
+
+
+def release(config: Config, story_id: str, force: bool = False, push: bool = False, as_name: str | None = None) -> list[str]:
+    """Remove a story's holder on `main` without moving its state."""
+    trunk_root, trunk_config, story = _story_on_trunk(config, story_id)
+    keys = trunk_config.stories
+    holder = story.get(keys.holder_key)
+    if not holder:
+        return [f"{story_id} has no holder"]
+    if not force and holder != (as_name or _holder_name(config, required=False)):
+        raise TrunkError(f"{story_id} is held by {holder}; pass --force to release someone else's claim")
+    text = _without_field(story.text, keys.holder_key)
+    return _commit_on_trunk(config, trunk_root, trunk_config, story, text, f"{story_id}: released by {holder}",
+                            f"{story_id}: released ({holder})", push)
+
+
+def _story_on_trunk(config: Config, story_id: str) -> tuple[Path, Config, Story]:
+    trunk_root = trunk_checkout(config.project_root)
+    if trunk_root is None:
+        raise TrunkError(f"no checkout has {TRUNK} checked out; check it out in the main working tree")
+    trunk_config = load_config(trunk_root)
+    story = next((s for s in stories_on_trunk(trunk_config) if s.get(trunk_config.stories.id_key) == story_id), None)
+    if story is None:
+        raise TrunkError(f"{story_id}: no such story on {TRUNK}")
+    return trunk_root, trunk_config, story
+
+
+def _holder_name(config: Config, required: bool) -> str | None:
+    """Who claims: the current worktree's branch. The `main` checkout names no one."""
+    branch = git(config.project_root, "symbolic-ref", "--short", "-q", "HEAD", check=False).stdout.strip()
+    if branch and branch != TRUNK:
+        return branch
+    if required:
+        raise TrunkError(f"claim from the worktree branch you work in, or name the holder with --as")
+    return None
+
+
+def _commit_on_trunk(config: Config, trunk_root: Path, trunk_config: Config, story: Story, text: str,
+                     message: str, summary: str, push: bool) -> list[str]:
     relative = story.path.relative_to(trunk_root).as_posix()
     if git(trunk_root, "status", "--porcelain", "--", relative).stdout.strip():
         raise TrunkError(f"{relative} has uncommitted changes in the {TRUNK} checkout ({trunk_root}); commit or discard them first")
@@ -139,7 +208,7 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
         raise TrunkError(f"this branch changes {relative}; publish it to {TRUNK} first (`sanchin sync --publish`)")
 
     before = _dirty(trunk_root)
-    story.path.write_text(_with_state(story.text, keys.state_key, old_value, new_value), encoding="utf-8")
+    story.path.write_text(text, encoding="utf-8")
     _regenerate(trunk_config)
     after = _dirty(trunk_root)
     clobbered = sorted(path for path, digest in before.items() if after.get(path) != digest)
@@ -150,8 +219,8 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
         )
     paths = sorted({relative} | {path for path in after if path not in before})
     git(trunk_root, "add", "--", *paths)
-    git(trunk_root, "commit", "-q", "-m", message or f"{story_id}: {new_value}", "--", *paths)
-    done = [f"{story_id}: {old_value} -> {new_value}, committed on {TRUNK} ({', '.join(paths)})"]
+    git(trunk_root, "commit", "-q", "-m", message, "--", *paths)
+    done = [f"{summary}, committed on {TRUNK} ({', '.join(paths)})"]
     if push:
         pushed = git(trunk_root, "push", "-q", "origin", TRUNK, check=False)
         if pushed.returncode != 0:
@@ -247,6 +316,21 @@ def _with_state(text: str, key: str, old: str, new: str) -> str:
     if not replaced:
         raise TrunkError(f"can't find the line `{key}: {old}` in the frontmatter")
     return frontmatter + text[end:]
+
+
+def _with_field_after(text: str, after_key: str, key: str, value: str) -> str:
+    end = text.find("\n---", 3)
+    pattern = re.compile(rf"^{re.escape(after_key)}\s*:.*$", re.MULTILINE)
+    match = pattern.search(text, 0, end)
+    if match is None:
+        raise TrunkError(f"can't find the line `{after_key}:` in the frontmatter")
+    return text[: match.end()] + f"\n{key}: {value}" + text[match.end() :]
+
+
+def _without_field(text: str, key: str) -> str:
+    end = text.find("\n---", 3)
+    pattern = re.compile(rf"^{re.escape(key)}\s*:.*\n", re.MULTILINE)
+    return pattern.sub("", text[: end + 1], count=1) + text[end + 1 :]
 
 
 def _regenerate(config: Config) -> None:

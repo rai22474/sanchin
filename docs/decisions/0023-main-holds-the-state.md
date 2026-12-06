@@ -44,3 +44,17 @@ source — the local `main` — read the same way by every session, and a
 state change that can't skip a step or happen twice, remove the guessing.
 A command does what a rule only asks: the move is the same in every
 session, and the validator, not the agent, refuses a second claim.
+
+## Revision — 2026-12-06: claims for refining and planning
+
+A pending or ready story is claimed before it is refined or planned:
+`sanchin claim <id>` writes its `holder` — the claiming worktree's
+branch — on `main`. Another claim, and any state move by someone other
+than the holder, is refused; the holder's `set-state` clears it, and
+`sanchin release` drops it (`--force` for someone else's). Delivery keeps
+claiming by moving the story to in progress.
+*Why:* only delivery had a claim, yet refining and planning also take a
+session for hours; two sessions on one pending story wrote two answers,
+and the conflict surfaced only at the hand-off. The holder lives in the
+story's frontmatter on `main` — not in a lock outside git — so the one
+source of truth still holds it.

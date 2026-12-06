@@ -33,6 +33,11 @@ the `developer` skill's, and architecture changes are the `architect` skill's.
    `docs/artifacts/scenarios.md`, `docs/artifacts/layers-and-roadmap.md`. *Why:* the
    rest of the process is other roles'; loading it costs context and
    invites doing their work.
+   Before working on an existing story, check it on `main`
+   (`scripts/sanchin state <id>`) and claim it with `scripts/sanchin claim
+   <id> --push`, with the user's approval. If `main` shows it planned or
+   later, or held by someone else, or the claim is refused, stop and say so. *Why:* the worktree's
+   copy may be stale, and a story someone else refines gets two answers.
 
 2. Read the product's principles every time from the documents the adapter
    points to (`base_docs`): mission and vision (and component visions),

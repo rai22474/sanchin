@@ -124,6 +124,47 @@ class TrunkTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("state: in progress", self.git(remote, "show", "main:docs/stories/story-1.md"))
 
+    # --- claim / release ------------------------------------------------------------
+
+    def test_claim_records_the_branch_on_main_and_blocks_another_holder(self):
+        code, output = self.run_cli(self.worktree, "claim", "ST-2")
+        self.assertEqual(code, 0, output)
+        self.assertIn("holder: story", self.git(self.project.root, "show", "main:docs/stories/story-2.md"))
+        self.assertIn("holder: story", (self.worktree / "docs/stories/story-2.md").read_text())
+        code, output = self.run_cli(self.worktree, "state", "ST-2")
+        self.assertIn("(held by story)", output)
+        code, output = self.run_cli(self.worktree, "claim", "ST-2", "--as", "other")
+        self.assertEqual(code, 1)
+        self.assertIn("held by story", output)
+        code, output = self.run_cli(self.worktree, "set-state", "ST-2", "ready", "--as", "other")
+        self.assertEqual(code, 1)
+        self.assertIn("only its holder moves it", output)
+
+    def test_the_holders_move_releases_the_story(self):
+        self.run_cli(self.worktree, "claim", "ST-2")
+        code, output = self.run_cli(self.worktree, "set-state", "ST-2", "ready")
+        self.assertEqual(code, 0, output)
+        on_main = self.git(self.project.root, "show", "main:docs/stories/story-2.md")
+        self.assertIn("state: ready", on_main)
+        self.assertNotIn("holder:", on_main)
+
+    def test_claim_needs_a_named_holder_and_a_claimable_state(self):
+        code, output = self.run_cli(self.project.root, "claim", "ST-2")
+        self.assertEqual(code, 1)
+        self.assertIn("--as", output)
+        code, output = self.run_cli(self.worktree, "claim", "ST-1")
+        self.assertEqual(code, 1)
+        self.assertIn("only a story that is pending, ready", output)
+
+    def test_release_is_the_holders_unless_forced(self):
+        self.run_cli(self.worktree, "claim", "ST-2")
+        code, output = self.run_cli(self.project.root, "release", "ST-2")
+        self.assertEqual(code, 1)
+        self.assertIn("--force", output)
+        code, output = self.run_cli(self.project.root, "release", "ST-2", "--force")
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("holder:", self.git(self.project.root, "show", "main:docs/stories/story-2.md"))
+
     # --- sync --------------------------------------------------------------------
 
     def test_sync_rebases_the_branch_onto_main(self):

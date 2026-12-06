@@ -50,7 +50,7 @@ docs:
 stories:
   directory: docs/stories
   glob: 'st-*.md'
-  keys: {id: id, state: state, date: date, plan: plan, scenarios: scenarios, kind: kind, milestone: milestone}
+  keys: {id: id, state: state, date: date, plan: plan, scenarios: scenarios, kind: kind, milestone: milestone, holder: holder}
   technical_kind: technical
   states:                      # in the order a story goes through them
     pending: pending           # draft; doubts allowed

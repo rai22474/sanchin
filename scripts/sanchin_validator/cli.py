@@ -1,4 +1,4 @@
-"""Command line: `sanchin check`, `roadmap`, `superseded`, `gates`, `git-hook`, `trust`, `state`, `set-state`, `sync`, `hook`, `prompt-hook`, `session-hook`, `adapter-guard`.
+"""Command line: `sanchin check`, `roadmap`, `superseded`, `gates`, `git-hook`, `trust`, `state`, `set-state`, `claim`, `release`, `sync`, `hook`, `prompt-hook`, `session-hook`, `adapter-guard`.
 
 Run it through `scripts/sanchin`, which finds a Python with PyYAML.
 Reference: docs/validator.md.
@@ -16,7 +16,7 @@ from .config import ADAPTER_PATH, AdapterError, Config, MissingAdapterError, loa
 from .docs import check_docs
 from .gates import gates_for, run_gates
 from .trust import is_trusted, repository_key, trust
-from .trunk import TrunkError, behind_trunk, set_state, state_rows, sync
+from .trunk import TrunkError, behind_trunk, claim, release, set_state, state_rows, sync
 
 TRUST_COMMAND = shlex.quote(str(Path(__file__).resolve().parents[1] / "sanchin"))
 from .immutability import immutability_problems
@@ -225,8 +225,21 @@ def run_state(config: Config, arguments) -> int:
 
 
 def run_set_state(config: Config, arguments) -> int:
+    return _report(lambda: set_state(config, arguments.id, arguments.state, push=arguments.push,
+                                     message=arguments.message, as_name=arguments.as_name))
+
+
+def run_claim(config: Config, arguments) -> int:
+    return _report(lambda: claim(config, arguments.id, push=arguments.push, as_name=arguments.as_name))
+
+
+def run_release(config: Config, arguments) -> int:
+    return _report(lambda: release(config, arguments.id, force=arguments.force, push=arguments.push, as_name=arguments.as_name))
+
+
+def _report(action) -> int:
     try:
-        done = set_state(config, arguments.id, arguments.state, push=arguments.push, message=arguments.message)
+        done = action()
     except TrunkError as error:
         print(f"sanchin: {error}", file=sys.stderr)
         return 1
@@ -511,7 +524,21 @@ def _parser() -> argparse.ArgumentParser:
     set_state_command.add_argument("state", help="sanchin's name (ready, planned, in_progress…) or the project's value")
     set_state_command.add_argument("--push", action="store_true", help="push main afterwards (a claim is always pushed)")
     set_state_command.add_argument("--message", help="commit message (default: '<id>: <state>')")
+    set_state_command.add_argument("--as", dest="as_name", help="the holder making the move (default: this worktree's branch)")
     set_state_command.set_defaults(handler=run_set_state)
+
+    claim_command = commands.add_parser("claim", help="record on main that this branch refines or plans a pending or ready story")
+    claim_command.add_argument("id")
+    claim_command.add_argument("--as", dest="as_name", help="the holder's name (default: this worktree's branch)")
+    claim_command.add_argument("--push", action="store_true", help="push main afterwards")
+    claim_command.set_defaults(handler=run_claim)
+
+    release_command = commands.add_parser("release", help="remove a story's holder on main without moving its state")
+    release_command.add_argument("id")
+    release_command.add_argument("--as", dest="as_name", help="the holder's name (default: this worktree's branch)")
+    release_command.add_argument("--force", action="store_true", help="release someone else's claim")
+    release_command.add_argument("--push", action="store_true", help="push main afterwards")
+    release_command.set_defaults(handler=run_release)
 
     sync_command = commands.add_parser("sync", help="rebase this worktree's branch onto the local main")
     sync_command.add_argument("--publish", action="store_true", help="then fast-forward main to the branch, if it holds only docs and feature files")

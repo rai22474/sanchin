@@ -41,6 +41,7 @@ class StoriesConfig:
     scenarios_key: str
     kind_key: str
     milestone_key: str
+    holder_key: str
     technical_kind: str
     path_separator: str
     states: dict[str, str]
@@ -241,6 +242,7 @@ def _stories_config(project_root: Path, raw: dict) -> StoriesConfig:
         scenarios_key=keys.get("scenarios", "scenarios"),
         kind_key=keys.get("kind", "kind"),
         milestone_key=keys.get("milestone", "milestone"),
+        holder_key=keys.get("holder", "holder"),
         technical_kind=raw.get("technical_kind", "technical"),
         path_separator=raw.get("path_separator", ", "),
         states=_states(raw.get("states", {})),

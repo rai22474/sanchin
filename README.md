@@ -349,6 +349,7 @@ scripts/sanchin git-hook pre-commit|pre-push   # the body of a git hook
 scripts/sanchin trust                    # approve gates for the Claude Code edit hook
 scripts/sanchin state [ID…]              # each story's state as the local main has it
 scripts/sanchin set-state ID STATE       # commit one state change on main (--push for a claim)
+scripts/sanchin claim ID / release ID    # hold a story while refining or planning it
 scripts/sanchin sync [--publish]         # rebase this worktree onto main (and publish artifacts)
 ```
 

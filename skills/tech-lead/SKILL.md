@@ -34,7 +34,10 @@ it is the `developer` skill's.
    `templates/plan.md`, in a file named as the story's
    file, in the component's plans directory.
 
-2. Take only a **ready** story. A pending one isn't refined yet: say so and
+2. Take only a **ready** story, as `main` says (`scripts/sanchin state
+   <id>`), and claim it with `scripts/sanchin claim <id> --push`, with the
+   user's approval; held by someone else or refused: stop and say so.
+   A pending one isn't refined yet: say so and
    point to the `product-owner` skill. A planned one is already done. A ready
    story that already has plans, with an open question in one, came back
    from the developer: grill that question, update the plan, and set it

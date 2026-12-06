@@ -10,6 +10,7 @@ maintainer); its state says which role holds it ([process/states.md](../process/
 ---
 id: ST-12
 state: ready              # pending | ready | planned | in progress | implemented
+holder: po-st-12          # only while claimed: the branch refining or planning it (`sanchin claim`)
 milestone: m-02-export    # with the milestone layer: the roadmap places it
 date: 2026-11-03          # set when implemented
 plan: docs/plans/app/export.md, docs/plans/api/export.md

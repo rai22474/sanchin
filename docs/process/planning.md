@@ -2,7 +2,9 @@
 
 [README](../../README.md) · [Docs](../index.md) · [Process](index.md)
 
-`tech-lead`, on a ready story.
+`tech-lead`, on a ready story — ready on `main`, and claimed first
+(`scripts/sanchin claim <id> --push`;
+[working-rules.md](working-rules.md#git-close-to-trunk-based)).
 
 ## 2.1 Plans
 
