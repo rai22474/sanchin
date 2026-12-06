@@ -33,7 +33,7 @@ base_docs:                   # read by the skills (see artifacts/base-documents.
   component_vision: docs/{component}/vision.md
   stack: docs/stack.md
   constitution: docs/architecture/index.md
-  glossary: docs/glossary.md
+  glossary: docs/glossary/           # a directory: one file per term and an index.md
   decisions: docs/architecture/decisions/
   issues: docs/issues/
   proposals: docs/proposals/
@@ -130,7 +130,7 @@ gates:
 | `components` | skills, validator | `{component}` in any glob expands to each one. |
 | `merge` | developer, maintainer | How a closed story or fix reaches `main`: `local` (default) merges it, `pr` opens a pull request and leaves the merge to the team ([process/delivery.md](process/delivery.md#35-close-retro-and-merge)). |
 | `generate` | product owner, developer | Commands that regenerate the project's own derived files (narrative and epic states, a roadmap its own script builds); `sanchin set-state` runs them in the checkout that has `main` and commits what they change with the state. A project whose script builds its milestones keeps the `milestone` layer off. |
-| `base_docs.*` | skills | Where the four base documents, decisions, issues, proposals and templates live. |
+| `base_docs.*` | skills, validator | Where the four base documents, decisions, issues, proposals and templates live. `glossary` is a directory — one file per term and an `index.md` ([base-documents.md](artifacts/base-documents.md#the-glossary)) — and the validator refuses a single file there. |
 | `docs.*` | validator | Progressive-context rules ([context.md](context.md)). |
 | `stories.*` | validator, skills | Story rules ([artifacts/story.md](artifacts/story.md#story)). `rules_since` lets a project adopt the traceability rules without rewriting history; `legacy` lists stories (paths from the project root) that predate the rules — implemented ones that may lack a date, and ones already in flight when the project adopted sanchin, which may lack scenarios. `increment` is the short increment a story must fit, from ready to merged — free text the product owner and tech-lead size stories against ([process/product.md](process/product.md#13-stories-from-a-narrative)). |
 | `stories.states` | validator, skills | The five states in order — `pending`, `ready`, `planned`, `in_progress`, `implemented` — mapped to the project's words; each says what the role that sets it owes ([process/states.md](process/states.md#states)). Values must differ. |

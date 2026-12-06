@@ -5,6 +5,21 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+The glossary is a directory, one file per term, with an index ([0024](docs/decisions/0024-glossary-is-a-directory.md)).
+
+- `base_docs.glossary` points to a directory (`docs/glossary/`) holding one
+  file per term and an `index.md` with a **When to consult** line and one
+  row per term. **Breaking for projects with a single-file glossary:**
+  `sanchin check --only docs` now fails on a glossary that is a file or a
+  directory without `index.md`; the term files are linked from the index by
+  the existing directory-index rule. A project without `base_docs.glossary`
+  is unaffected.
+- New templates `glossary-index.md` and `glossary-term.md`; `init` creates
+  the glossary this way and offers to split an existing single-file
+  glossary, never doing it unasked.
+
 ## 0.1.12 — 2026-12-06
 
 Refining and planning claim their story too ([0023](docs/decisions/0023-main-holds-the-state.md#revision--2026-12-06-claims-for-refining-and-planning)).

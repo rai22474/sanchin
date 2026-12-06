@@ -9,7 +9,7 @@ base_docs:
   mission_vision: docs/vision.md
   stack: docs/stack.md
   constitution: docs/architecture/index.md
-  glossary: docs/glossary.md
+  glossary: docs/glossary/
   decisions: docs/architecture/decisions/
   issues: docs/issues/
   proposals: docs/proposals/

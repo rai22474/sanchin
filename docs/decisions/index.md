@@ -32,3 +32,4 @@ extends the distribution and scopes the Claude-specific details in earlier recor
 | [0021](0021-wiki-as-memory.md) | The wiki is the project's memory |
 | [0022](0022-claude-code-and-codex.md) | Distribute the shared process in Claude Code and Codex |
 | [0023](0023-main-holds-the-state.md) | `main` holds every story's state; worktrees follow it |
+| [0024](0024-glossary-is-a-directory.md) | The glossary is a directory, one file per term, with an index |

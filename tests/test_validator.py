@@ -69,6 +69,36 @@ class ValidatorTest(unittest.TestCase):
         self.project.write("docs/guide.md", "# Guide\n\n[Docs](index.md)\n")
         self.assertTrue(any("does not link guide.md" in error for error in self.errors("docs")))
 
+    def with_glossary(self, path="docs/glossary/"):
+        self.project.write(".claude/sanchin.yaml", ADAPTER + f"base_docs:\n  glossary: {path}\n")
+
+    def test_single_file_glossary_fails(self):
+        self.with_glossary("docs/glossary.md")
+        self.project.write("docs/glossary.md", "# Glossary\n\n[Docs](index.md)\n")
+        self.project.write("docs/index.md", "# Docs\n\n[stories superseded](stories-superseded.md)\n[glossary](glossary.md)\n")
+        self.assertTrue(any("is a directory with one file per term" in error for error in self.errors("docs")))
+
+    def test_glossary_directory_needs_an_index(self):
+        self.with_glossary()
+        self.project.write("docs/glossary/player.md", "# player\n\n[Docs](../index.md)\n")
+        self.assertTrue(any("the glossary has no index.md" in error for error in self.errors("docs")))
+
+    def test_glossary_index_must_link_every_term(self):
+        self.with_glossary()
+        self.project.write("docs/index.md", "# Docs\n\n[stories superseded](stories-superseded.md)\n[glossary](glossary/index.md)\n")
+        self.project.write("docs/glossary/index.md", "# Glossary\n\n[Docs](../index.md)\n\n[player](player.md)\n")
+        self.project.write("docs/glossary/player.md", "# player\n\n[Docs](../index.md) · [Glossary](index.md)\n")
+        self.project.write("docs/glossary/rom.md", "# ROM\n\n[Docs](../index.md) · [Glossary](index.md)\n")
+        self.assertEqual([error for error in self.errors("docs") if "rom.md" not in error], [])
+        self.assertTrue(any("does not link rom.md" in error for error in self.errors("docs")))
+
+    def test_glossary_directory_with_an_index_passes(self):
+        self.with_glossary()
+        self.project.write("docs/index.md", "# Docs\n\n[stories superseded](stories-superseded.md)\n[glossary](glossary/index.md)\n")
+        self.project.write("docs/glossary/index.md", "# Glossary\n\n[Docs](../index.md)\n\n[player](player.md)\n")
+        self.project.write("docs/glossary/player.md", "# player\n\n[Docs](../index.md) · [Glossary](index.md)\n")
+        self.assertEqual(self.errors("docs"), [])
+
     # --- stories -----------------------------------------------------------
 
     def test_unknown_state_fails(self):

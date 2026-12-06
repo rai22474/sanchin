@@ -131,6 +131,7 @@ class Config:
     sync_on_start: str = "rebase"
     generate: tuple[str, ...] = field(default_factory=tuple)
     approvals: dict[str, str] = field(default_factory=lambda: dict.fromkeys(APPROVAL_ACTIONS, "ask"))
+    glossary: Path | None = None
 
 
 def load_config(project_root: Path, adapter_file: Path | None = None) -> Config:
@@ -166,7 +167,14 @@ def build_config(project_root: Path, raw: dict) -> Config:
         sync_on_start=_session_mode(_optional_section(raw, "session"), "sync_on_start", SYNC_ON_START_MODES, "rebase"),
         generate=_generate(raw),
         approvals=approvals(raw),
+        glossary=_glossary(project_root, raw),
     )
+
+
+def _glossary(project_root: Path, raw: dict) -> Path | None:
+    """Where `base_docs.glossary` points; the glossary is a directory (docs/artifacts/base-documents.md#the-glossary)."""
+    path = _optional_section(raw, "base_docs").get("glossary")
+    return project_root / path if path else None
 
 
 def approvals(raw: dict) -> dict[str, str]:

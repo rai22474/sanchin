@@ -59,8 +59,16 @@ Read `docs/adapter.md` and
 5. **Create only what is missing**, after confirmation: a base document
    (grill its content with the user — mission, vision, stack, glossary), a
    minimal constitution, templates (from `templates/`,
-   translated to the project's language and terms), missing indexes. Never
-   move or rename existing files.
+   translated to the project's language and terms), missing indexes. The
+   glossary is always a directory — `base_docs.glossary` ends in `/` — with
+   an `index.md` from `templates/glossary-index.md` and one file per term
+   from `templates/glossary-term.md`
+   ([base-documents.md](../../docs/artifacts/base-documents.md#the-glossary)).
+   A project that already has its glossary as a single file is the one case
+   where existing content is restructured: offer, as an option, to split it
+   into that directory — one file per term, its wording unchanged, an index
+   linking each — and to point `base_docs.glossary` at it; never do it
+   unasked. Never otherwise move or rename existing files.
 6. **Gates**: list the ones found and propose the ones the stack is missing,
    each with its level ([gates.md](../../docs/gates.md)).
    Install nothing without confirmation. In Claude Code, offer to replace
@@ -85,4 +93,6 @@ diagnose setup before the wrapper works, run the package's
 that every path it names still exists; that `scripts/sanchin` is the
 current `templates/sanchin` (offer to update it
 otherwise); and that the git hooks call it rather than a plugin path, which
-moves on every upgrade. Report what to change, as options.
+moves on every upgrade; and that `base_docs.glossary` is a directory with an
+`index.md`, not a single file (offer the split described above). Report what
+to change, as options.

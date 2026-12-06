@@ -68,6 +68,7 @@ it directly with `--project /path/to/project` from any checkout. See the
 | docs | Relative links resolve. |
 | docs | Every document under `docs.root` except its index has a navigation line in its first lines. |
 | docs | Every directory with more than one document has an `index.md` linking each document and child index, except `unindexed_catalogs`. |
+| docs | When the adapter names `base_docs.glossary`, it is a directory with an `index.md`, not a single file (the index links every term through the rule above). |
 | stories | Frontmatter: unique id and known state; an implemented story has its `date` (YYYY-MM-DD); `plan`/`scenarios` paths exist; in progress needs plan; implemented since `rules_since` needs plan and scenarios (technical stories excepted). Frontmatter is flat `key: value`; ` # comments` are ignored. |
 | stories | No doubt marker after `pending`. |
 | stories | Citations name existing stories and criteria; a trace comment counts only above a scenario (tags and comments may sit between); implemented-since-`rules_since` stories have every criterion cited unless exempted. |

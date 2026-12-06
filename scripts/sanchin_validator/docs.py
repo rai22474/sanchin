@@ -6,7 +6,9 @@
   navigation line below its title;
 - every directory with more than one document has an `index.md` that links
   each of its documents and child indexes (catalogs the adapter lists as
-  generated elsewhere are exempt).
+  generated elsewhere are exempt);
+- the glossary, when the adapter names one, is a directory with an
+  `index.md`: one file per term, never a single file.
 
 Reference: docs/context.md and docs/validator.md.
 """
@@ -28,6 +30,7 @@ def check_docs(config: Config, target: Path | None = None) -> list[str]:
     errors = [error for path in markdown_files for error in check_markdown_file(config, path, source_files)]
     if target is None:
         errors.extend(check_indexes(config))
+        errors.extend(check_glossary(config))
     return errors
 
 
@@ -55,6 +58,21 @@ def check_indexes(config: Config) -> list[str]:
     root = config.docs.root
     directories = sorted({path.parent for path in root.rglob("*.md")} | {root})
     return [error for directory in directories for error in _check_directory_index(config, directory)]
+
+
+def check_glossary(config: Config) -> list[str]:
+    """The glossary is a directory of one file per term, with an `index.md` that helps navigate it."""
+    glossary = config.glossary
+    if glossary is None or not glossary.exists():
+        return []
+    if glossary.is_file():
+        return [
+            f"{glossary}: the glossary is a directory with one file per term and an index.md, not a single file "
+            "(docs/artifacts/base-documents.md#the-glossary)"
+        ]
+    if not (glossary / "index.md").is_file():
+        return [f"{glossary}: the glossary has no index.md"]
+    return []
 
 
 def _check_code_references(markdown_path: Path, text: str, source_files: list[Path]) -> list[str]:

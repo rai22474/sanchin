@@ -23,7 +23,12 @@ The skill looks for:
 
 It writes `.claude/sanchin.yaml` with what it found and asks only what it
 can't infer. Nothing is renamed or moved: the adapter takes the project's
-names (`historia`, `estado: en curso`, `Criterios de aceptación`).
+names (`historia`, `estado: en curso`, `Criterios de aceptación`). The one
+shape sanchin fixes is the glossary's: a directory with one file per term
+and an index ([base-documents.md](artifacts/base-documents.md#the-glossary)).
+A project whose glossary is a single file is offered the split — its terms
+and wording carried over unchanged — and `scripts/sanchin check` flags it
+until then.
 
 ## 2. Cut over, don't backfill
 
