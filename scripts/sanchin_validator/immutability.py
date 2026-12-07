@@ -64,11 +64,20 @@ def _only_link_targets_changed(config: Config, baseline: str, path: str) -> bool
     current = config.project_root / path
     if before is None or not current.is_file():
         return False
-    return _without_link_targets(before) == _without_link_targets(current.read_text(encoding="utf-8"))
+    after = current.read_text(encoding="utf-8")
+    return _without_link_targets(_without_verification(config, before)) == _without_link_targets(_without_verification(config, after))
 
 
 def _without_link_targets(text: str) -> str:
     return _LINK_TARGET.sub("]()", text)
+
+
+def _without_verification(config: Config, text: str) -> str:
+    """Proving a story in production edits its state and adds a date: not a change of behaviour."""
+    if not config.stories.verification:
+        return text
+    keys = config.stories
+    return re.sub(rf"^({re.escape(keys.state_key)}|{re.escape(keys.verified_key)})[ \t]*:.*\n?", "", text, count=2, flags=re.MULTILINE)
 
 
 def _plan_paths(config: Config, story: Story) -> list[str]:

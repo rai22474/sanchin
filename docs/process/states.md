@@ -2,7 +2,8 @@
 
 [README](../../README.md) · [Docs](../index.md) · [Process](index.md)
 
-A story moves through five states, in order. Each state is what the role
+A story moves through five states, in order — six when the project asks
+for proof in production ([0025](../decisions/0025-verified-in-production.md)). Each state is what the role
 that sets it owes the next one, and the validator checks it.
 
 | State | Set by | Means | The validator requires |
@@ -12,6 +13,7 @@ that sets it owes the next one, and the validator checks it.
 | **planned** | tech-lead | The "how" is closed. | its plans: required sections, no open question, constitution checklist |
 | **in progress** | developer | Code is being written. | as planned |
 | **implemented** | developer | Done and merged. | its date; scenarios without `@pending`; plans with Implementation and Review |
+| **verified** (optional) | developer, after the deploy | Proven working in production. | the day it was proven (`stories.keys.verified`); the adapter names the state |
 
 A role that finds its input isn't really closed sends the story **back**,
 on `main`, where the owner works: the tech-lead who hits a functional
@@ -24,7 +26,7 @@ owner.
 
 The state is what the local `main` says: read it with `scripts/sanchin
 state`, change it with `scripts/sanchin set-state`, which allows only the
-moves above — one step forward, or back to the owner (ready to pending,
+moves above — one step forward (implemented to verified, once production proves it), or back to the owner (ready to pending,
 planned or in progress to ready); implemented comes with the close commit
 ([working-rules.md](working-rules.md#git-close-to-trunk-based)). *Why:* a
 worktree's copy of a story ages from the moment it was branched.

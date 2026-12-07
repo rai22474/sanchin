@@ -128,4 +128,9 @@ branch the way the adapter's `merge` says ([adapter.md](../adapter.md)):
   the pull request is the team's gate; the local reviews feed it instead of
   replacing it.
 
+With `verified` on ([0025](../decisions/0025-verified-in-production.md)),
+the story is implemented here, not done: after the deploy, check the
+change in production and run `sanchin set-state <id> verified` on `main`.
+A milestone closes only then.
+
 Stop. The next planned story, or the roadmap, is the user's choice.

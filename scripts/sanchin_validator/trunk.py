@@ -16,6 +16,7 @@
 Reference: docs/process/working-rules.md#main-holds-the-state.
 """
 
+import datetime
 import hashlib
 import re
 import subprocess
@@ -38,6 +39,7 @@ TRANSITIONS = {
     "ready": ("planned", "pending"),
     "planned": ("in_progress", "ready"),
     "in_progress": ("ready",),
+    "implemented": ("verified",),
 }
 # The states a refining or planning session claims a story in: the product
 # owner refines a pending one, the tech-lead plans a ready one. Delivery
@@ -132,6 +134,8 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
     old_value, new_value = story.get(keys.state_key) or "", keys.states[wanted]
     if current == wanted:
         raise TrunkError(f"{story_id} is already {old_value} on {TRUNK}: someone else holds it, or the change is done")
+    if wanted == "verified" and not keys.verification:
+        raise TrunkError("this project's adapter has no `verified` in stories.states: a story is done once implemented")
     if wanted not in TRANSITIONS.get(current or "", ()):
         allowed = ", ".join(keys.states[name] for name in TRANSITIONS.get(current or "", ())) or "none"
         raise TrunkError(f"{story_id} is {old_value} on {TRUNK}; it may move to: {allowed}")
@@ -140,6 +144,8 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
         raise TrunkError(f"{story_id} is held by {holder}; only its holder moves it (or `sanchin release {story_id} --force`)")
     text = _with_state(story.text, keys.state_key, old_value, new_value)
     text = _without_field(text, keys.holder_key)
+    if wanted == "verified":
+        text = _with_field_after(text, keys.state_key, keys.verified_key, datetime.date.today().isoformat())
     return _commit_on_trunk(config, trunk_root, trunk_config, story, text, message or f"{story_id}: {new_value}",
                             f"{story_id}: {old_value} -> {new_value}", push)
 

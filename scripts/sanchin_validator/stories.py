@@ -93,7 +93,7 @@ def _delta_trace_problems(config: Config, stories: list[Story], citations: list[
         if is_legacy(config, story):
             continue
         story_id = story.get(keys.id_key)
-        implemented = state_name(config, story) == "implemented"
+        implemented = at_least(config, story, "implemented")
         for operation, feature, scenario, exempt in _delta_lines(config, story):
             due = (operation == "+" and at_least(config, story, "ready")) or (operation == "~" and implemented)
             if not due or exempt:
@@ -158,7 +158,7 @@ def is_legacy(config: Config, story: Story) -> bool:
 def implemented_under_rules(config: Config, story: Story) -> bool:
     keys = config.stories
     return (
-        story.get(keys.state_key) == keys.states["implemented"]
+        state_name(config, story) in ("implemented", "verified")
         and not is_legacy(config, story)
         and (story.get(keys.date_key) or "") >= keys.rules_since
     )
@@ -187,7 +187,7 @@ def _needs_scenarios(config: Config, story: Story) -> bool:
     sanchin — was refined before scenarios were part of refining."""
     if _technical(config, story) or is_legacy(config, story):
         return False
-    return (at_least(config, story, "ready") and state_name(config, story) != "implemented") or implemented_under_rules(config, story)
+    return (at_least(config, story, "ready") and not at_least(config, story, "implemented")) or implemented_under_rules(config, story)
 
 
 def _story_problems(config: Config, story: Story) -> list[str]:
@@ -201,7 +201,11 @@ def _story_problems(config: Config, story: Story) -> list[str]:
     if name is None:
         problems.append(f"{keys.state_key} {state!r} is not one of {list(states.values())}")
     legacy = is_legacy(config, story)
-    if name == "implemented" and not legacy and not _ISO_DATE.fullmatch(story.get(keys.date_key) or ""):
+    if name == "verified" and not keys.verification:
+        problems.append(f"{keys.state_key} {state!r} needs `verified` in stories.states of the adapter; without it a story is done once implemented")
+    elif name == "verified" and not legacy and not _ISO_DATE.fullmatch(story.get(keys.verified_key) or ""):
+        problems.append(f"a story {state!r} needs its {keys.verified_key!r} (the day it was proven in production) as YYYY-MM-DD")
+    if name in ("implemented", "verified") and not legacy and not _ISO_DATE.fullmatch(story.get(keys.date_key) or ""):
         problems.append(f"a story {state!r} needs its {keys.date_key!r} as YYYY-MM-DD (or list it in stories.legacy)")
     problems.extend(_path_problems(config, story))
     if name in ("planned", "in_progress") or implemented_under_rules(config, story):
@@ -254,7 +258,7 @@ def _delta_problems(config: Config, story: Story) -> list[str]:
     """Pending: what it changes or removes exists. Refined: what it adds is
     written too (tagged pending). Implemented: added and changed exist,
     removed are gone."""
-    implemented = state_name(config, story) == "implemented"
+    implemented = at_least(config, story, "implemented")
     refined = at_least(config, story, "ready")
     problems = []
     for operation, written_feature, scenario, _exempt in _delta_lines(config, story):
@@ -320,7 +324,7 @@ def _pending_tag_problems(config: Config, by_id: dict, citations: list[Citation]
             continue
         scenario = scenario_of[key]
         tagged = tag in scenario.tags
-        implemented = [story.get(config.stories.id_key) for story in cited if state_name(config, story) == "implemented"]
+        implemented = [story.get(config.stories.id_key) for story in cited if at_least(config, story, "implemented")]
         where = f"{key[0]}:{key[1]}: scenario {scenario.name!r}"
         if implemented and tagged:
             problems.append(f"{where} covers implemented {', '.join(implemented)} but is still tagged {tag}; drop the tag when its story closes")

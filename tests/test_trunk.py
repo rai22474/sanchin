@@ -191,6 +191,18 @@ class TrunkTest(unittest.TestCase):
         self.assertIn("doesn't rebase cleanly", output)
         self.assertEqual(self.git(self.worktree, "status", "--porcelain"), "")
 
+    def test_verified_comes_after_implemented_and_stamps_its_day(self):
+        self.commit_on_main("docs/stories/story-1.md", story("ST-1", "implemented", "date: 2026-12-01\n"))
+        code, output = self.run_cli(self.project.root, "set-state", "ST-1", "verified")
+        self.assertEqual(code, 1)
+        self.assertIn("no `verified` in stories.states", output)
+        self.project.write(".claude/sanchin.yaml", ADAPTER.replace("  rules_since:", "  states: {verified: verified}\n  rules_since:"))
+        self.git(self.project.root, "commit", "-q", "-am", "adapter")
+        code, output = self.run_cli(self.project.root, "set-state", "ST-1", "verified")
+        self.assertEqual(code, 0, output)
+        text = self.git(self.project.root, "show", "main:docs/stories/story-1.md")
+        self.assertRegex(text, r"state: verified\nverified: \d{4}-\d\d-\d\d\n")
+
     def test_publish_fast_forwards_main_to_an_artifacts_only_branch(self):
         (self.worktree / "docs/stories/story-2.md").write_text(story("ST-2", "ready"))
         self.git(self.worktree, "commit", "-q", "-am", "refine ST-2")

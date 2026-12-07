@@ -5,6 +5,16 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## 0.2.1 — 2026-12-07
+
+A story can be done only once it is proven in production ([0025](docs/decisions/0025-verified-in-production.md)).
+
+- New optional story state `verified`, after `implemented`; on when the
+  adapter names it in `stories.states`. `sanchin set-state <id> verified`
+  stamps the day in the new key `stories.keys.verified`.
+- With it on, a milestone closes only when every story is verified.
+- The immutability check ignores the move to verified.
+
 ## 0.2.0 — 2026-12-06
 
 The glossary is a directory, one file per term, with an index ([0024](docs/decisions/0024-glossary-is-a-directory.md)).
@@ -19,7 +29,6 @@ The glossary is a directory, one file per term, with an index ([0024](docs/decis
 - New templates `glossary-index.md` and `glossary-term.md`; `init` creates
   the glossary this way and offers to split an existing single-file
   glossary, never doing it unasked.
-
 ## 0.1.12 — 2026-12-06
 
 Refining and planning claim their story too ([0023](docs/decisions/0023-main-holds-the-state.md#revision--2026-12-06-claims-for-refining-and-planning)).

@@ -58,6 +58,7 @@ stories:
     planned: planned           # plans closed by the tech-lead
     in_progress: in progress   # being built by the developer
     implemented: implemented
+    # verified: verified       # optional: naming it turns on proof in production (0025)
   criteria_heading: Acceptance criteria
   criterion_exemption: '(no scenario:'
   doubt_marker: '[DOUBT:'

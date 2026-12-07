@@ -81,7 +81,7 @@ def _state_name(config: Config, story: Story) -> str | None:
     if name in ("planned", "in_progress"):
         return "in_progress"
     if (
-        name == "implemented"
+        name in ("implemented", "verified")
         and not is_legacy(config, story)
         and (story.get(config.stories.date_key) or "") >= config.plans.rules_since
     ):

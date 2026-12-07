@@ -10,7 +10,7 @@ Executable specs · validated artifacts · deterministic gates · a wiki as memo
 <p align="center">
   <a href="https://github.com/rai22474/sanchin/actions/workflows/ci.yml"><img src="https://github.com/rai22474/sanchin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/version-0.2.0-orange.svg" alt="version 0.2.0">
+  <img src="https://img.shields.io/badge/version-0.2.1-orange.svg" alt="version 0.2.1">
   <img src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex-supported-8A2BE2.svg" alt="Claude Code and Codex">
 </p>
 
@@ -415,6 +415,7 @@ in [docs/decisions/](docs/decisions/index.md).
 | [0021](docs/decisions/0021-wiki-as-memory.md) | The wiki is the project's memory | Sessions start cold and chats are lost; what isn't written in the repository isn't remembered. |
 | [0022](docs/decisions/0022-claude-code-and-codex.md) | Distribute the shared process in Claude Code and Codex | Each client loads the same process through its own entry points. |
 | [0023](docs/decisions/0023-main-holds-the-state.md) | `main` holds every story's state; worktrees follow it | A worktree's copy of a story ages from the moment it was branched. |
+| [0025](docs/decisions/0025-verified-in-production.md) | A story can be done only once it is proven in production | Merged and green is not working for the user; a milestone closed on the merge reports progress nobody has seen. |
 
 </details>
 

@@ -33,3 +33,4 @@ extends the distribution and scopes the Claude-specific details in earlier recor
 | [0022](0022-claude-code-and-codex.md) | Distribute the shared process in Claude Code and Codex |
 | [0023](0023-main-holds-the-state.md) | `main` holds every story's state; worktrees follow it |
 | [0024](0024-glossary-is-a-directory.md) | The glossary is a directory, one file per term, with an index |
+| [0025](0025-verified-in-production.md) | A story can be done only once it is proven in production |

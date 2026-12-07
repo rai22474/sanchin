@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .config import Config
 from .markdown import strip_frontmatter
-from .stories import Story, state_name
+from .stories import Story, at_least
 
 START = "<!-- sanchin:milestone-stories:start -->"
 END = "<!-- sanchin:milestone-stories:end -->"
@@ -108,12 +108,13 @@ def _state_problems(config: Config, milestone: Milestone, state: str, stories: l
     if state == states["in_progress"]:
         in_progress.append(milestone.name)
     held = stories_of(config, milestone, stories)
-    open_stories = [story.get(config.stories.id_key) for story in held if state_name(config, story) != "implemented"]
+    done = "verified" if config.stories.verification else "implemented"
+    open_stories = [story.get(config.stories.id_key) for story in held if not at_least(config, story, done)]
     if state == states["closed"] and (not held or open_stories):
         missing = ", ".join(open_stories) if open_stories else "it has no stories"
         return [f"{milestone.path}: reads {state!r} but isn't done ({missing})"]
     if state != states["closed"] and held and not open_stories:
-        return [f"{milestone.path}: every story is implemented; set its state to {states['closed']!r}"]
+        return [f"{milestone.path}: every story is {done}; set its state to {states['closed']!r}"]
     return []
 
 

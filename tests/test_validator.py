@@ -275,6 +275,16 @@ class ValidatorTest(unittest.TestCase):
         path.write_text(path.read_text().replace("The first thing.", "Something else."))
         self.assertEqual(len(self.immutability_errors()), 1)
 
+    def test_proving_a_story_in_production_is_not_an_edit(self):
+        self.close_story_in_git()
+        adapter = self.project.root / ".claude/sanchin.yaml"
+        adapter.write_text(adapter.read_text().replace("  superseded_index:", "  states: {verified: verified}\n  superseded_index:"))
+        path = self.project.root / "docs/stories/story-1.md"
+        path.write_text(path.read_text().replace("state: implemented\n", "state: verified\nverified: 2026-02-09\n"))
+        self.assertEqual(self.immutability_errors(), [])
+        path.write_text(path.read_text().replace("The first thing.", "Something else."))
+        self.assertEqual(len(self.immutability_errors()), 1)
+
     def test_editing_an_implemented_storys_plan_fails(self):
         self.close_story_in_git()
         (self.project.root / "docs/plans/p.md").write_text(PLAN_IMPLEMENTED + "\nlater note\n")
@@ -507,6 +517,37 @@ class ValidatorTest(unittest.TestCase):
         self.project.write("docs/stories/story-1.md", story("ST-1", "implemented", "date: 2025-01-01\nmilestone: m-01\n"))
         self.roadmap("--write")
         self.assertIn("set its state to 'closed'", self.roadmap()[1])
+
+    def enable_verification(self):
+        adapter = self.project.root / ".claude/sanchin.yaml"
+        adapter.write_text(adapter.read_text().replace("  superseded_index:", "  states: {verified: verified}\n  superseded_index:"))
+
+    def test_milestone_waits_for_production_when_verification_is_on(self):
+        self.use_milestones()
+        self.enable_verification()
+        self.milestone("m-01", "closed")
+        self.project.write("app/features/thing.feature", FEATURE.replace("  @pending\n", ""))
+        self.project.write("docs/stories/story-1.md", story("ST-1", "implemented", "date: 2025-01-01\nmilestone: m-01\n"))
+        self.roadmap("--write")
+        self.assertIn("isn't done (ST-1)", self.roadmap()[1])
+
+    def test_milestone_closes_once_every_story_is_verified(self):
+        self.use_milestones()
+        self.enable_verification()
+        self.milestone("m-01", "in progress")
+        self.project.write("app/features/thing.feature", FEATURE.replace("  @pending\n", ""))
+        self.project.write("docs/stories/story-1.md", story("ST-1", "verified", "date: 2025-01-01\nverified: 2025-01-02\nmilestone: m-01\n"))
+        self.roadmap("--write")
+        self.assertIn("every story is verified; set its state to 'closed'", self.roadmap()[1])
+
+    def test_verified_story_needs_its_day(self):
+        self.enable_verification()
+        self.project.write("docs/stories/story-1.md", story("ST-1", "verified", "date: 2025-01-01\n"))
+        self.assertTrue(any("needs its 'verified'" in error for error in self.errors("stories")))
+
+    def test_verified_state_needs_the_adapter_to_name_it(self):
+        self.project.write("docs/stories/story-1.md", story("ST-1", "verified", "date: 2025-01-01\nverified: 2025-01-02\n"))
+        self.assertTrue(any("needs `verified` in stories.states" in error for error in self.errors("stories")))
 
     def test_only_one_milestone_in_progress(self):
         self.use_milestones()

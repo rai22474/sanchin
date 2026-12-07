@@ -45,6 +45,6 @@ table is regenerated with `sanchin roadmap --write`.
 |---|---|
 | A story ready, planned or in progress names its milestone; every named milestone exists. | validator |
 | The state is planned, in progress or closed; at most one milestone is in progress. | validator |
-| A milestone reads closed exactly when it has stories and all are implemented. | validator |
+| A milestone reads closed exactly when it has stories and all are implemented — verified, when the adapter turns that state on. | validator |
 | The stories table is up to date. | validator |
 | The order of milestones, and which stories go in each, is the product owner's decision. | review |

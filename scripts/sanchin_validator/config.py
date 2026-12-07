@@ -54,6 +54,8 @@ class StoriesConfig:
     delta_heading: str
     rules_since: str
     legacy: tuple[str, ...]
+    verified_key: str
+    verification: bool  # the adapter names `verified` in stories.states: a story is done once proven in production
 
 
 @dataclass(frozen=True)
@@ -263,6 +265,8 @@ def _stories_config(project_root: Path, raw: dict) -> StoriesConfig:
         delta_heading=raw.get("delta_heading", "Scenario delta"),
         rules_since=str(raw.get("rules_since", "0000-00-00")),
         legacy=tuple(raw.get("legacy", [])),
+        verified_key=keys.get("verified", "verified"),
+        verification="verified" in raw.get("states", {}),
     )
 
 
@@ -309,7 +313,7 @@ def _gate(entry: dict) -> Gate:
     return Gate(name=entry["name"], glob=entry["glob"], run=entry["run"], level=level, timeout=timeout)
 
 
-STORY_STATES = ("pending", "ready", "planned", "in_progress", "implemented")
+STORY_STATES = ("pending", "ready", "planned", "in_progress", "implemented", "verified")
 MILESTONE_STATES = ("planned", "in_progress", "closed")
 
 
