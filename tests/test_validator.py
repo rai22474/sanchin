@@ -65,6 +65,19 @@ class ValidatorTest(unittest.TestCase):
         self.project.write("docs/guide.md", "# Guide\n\n[Docs](index.md)\n\nSee `app/main.py:40`.\n")
         self.assertTrue(any("line 40 out of range" in error for error in self.errors("docs")))
 
+    def test_stale_code_reference_in_the_plan_of_an_implemented_story_passes(self):
+        self.project.write("app/main.py", "print('one line')\n")
+        self.project.write("docs/plans/p.md", "# Plan\n\n[Docs](../index.md)\n\nSee `app/main.py:40`.\n")
+        extra = "date: 2026-02-01\nplan: docs/plans/p.md\n"
+        self.project.write("docs/stories/story-1.md", story("ST-1", "implemented", extra))
+        self.assertFalse(any("out of range" in error for error in self.errors("docs")))
+
+    def test_stale_code_reference_in_the_plan_of_a_story_in_progress_fails(self):
+        self.project.write("app/main.py", "print('one line')\n")
+        self.project.write("docs/plans/p.md", "# Plan\n\n[Docs](../index.md)\n\nSee `app/main.py:40`.\n")
+        self.project.write("docs/stories/story-1.md", story("ST-1", "in progress", "plan: docs/plans/p.md\n"))
+        self.assertTrue(any("line 40 out of range" in error for error in self.errors("docs")))
+
     def test_index_must_link_every_document(self):
         self.project.write("docs/guide.md", "# Guide\n\n[Docs](index.md)\n")
         self.assertTrue(any("does not link guide.md" in error for error in self.errors("docs")))

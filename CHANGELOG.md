@@ -5,6 +5,14 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+- The `file:line` citations of a plan are no longer checked once its story is
+  implemented (or verified): a plan describes the code as it was, and every
+  later refactor made it fail the docs rules, so projects had to list the
+  plan as legacy each time. Plans of stories still pending, ready, planned or
+  in progress, and every other document, are checked as before.
+
 ## 0.2.2 — 2026-12-09
 
 - `sanchin set-state` also moves the story's row in the stories catalog
