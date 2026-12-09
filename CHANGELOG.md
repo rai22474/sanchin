@@ -5,7 +5,7 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
-## Unreleased
+## 0.2.2 — 2026-12-09
 
 - `sanchin set-state` also moves the story's row in the stories catalog
   (`<stories.directory>/index.md`), in the same commit: a row that links to
