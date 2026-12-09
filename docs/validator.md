@@ -64,7 +64,7 @@ it directly with `--project /path/to/project` from any checkout. See the
 
 | Group | Rule |
 |---|---|
-| docs | `file.ext:NNN` citations point to an existing source file and line (only extensions present in `code_reference_globs` are checked). |
+| docs | `file.ext:NNN` citations point to an existing source file and line (only extensions present in `code_reference_globs` are checked). The plans of implemented stories are not checked: they describe the code as it was, and a later refactor would break them. |
 | docs | Relative links resolve. |
 | docs | Every document under `docs.root` except its index has a navigation line in its first lines. |
 | docs | Every directory with more than one document has an `index.md` linking each document and child index, except `unindexed_catalogs`. |

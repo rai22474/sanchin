@@ -1,6 +1,8 @@
 """Progressive-context rules: references, links, navigation and indexes.
 
-- `file.ext:NNN` citations point to an existing source file with that line;
+- `file.ext:NNN` citations point to an existing source file with that line,
+  except in the plans of implemented stories, which describe the code as it
+  was when they were written;
 - relative markdown links resolve;
 - every document under the docs root except its entry index has a
   navigation line below its title;
@@ -18,6 +20,7 @@ from pathlib import Path
 
 from .config import Config
 from .markdown import line_number, relative_links, strip_frontmatter
+from .stories import load_stories, state_name
 
 _REFERENCE_PATTERN = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+):(\d+)(?:-(\d+))?`")
 _NAVIGATION_SEARCH_LINES = 15
@@ -27,7 +30,8 @@ def check_docs(config: Config, target: Path | None = None) -> list[str]:
     """All doc rules over the docs root, or only the per-file ones over `target`."""
     markdown_files = [target] if target is not None else sorted(config.docs.root.rglob("*.md"))
     source_files = find_source_files(config)
-    errors = [error for path in markdown_files for error in check_markdown_file(config, path, source_files)]
+    closed_plans = _plans_of_implemented_stories(config)
+    errors = [error for path in markdown_files for error in check_markdown_file(config, path, source_files, closed_plans)]
     if target is None:
         errors.extend(check_indexes(config))
         errors.extend(check_glossary(config))
@@ -45,10 +49,15 @@ def find_source_files(config: Config) -> list[Path]:
     return sorted(files)
 
 
-def check_markdown_file(config: Config, markdown_path: Path, source_files: list[Path]) -> list[str]:
+def check_markdown_file(
+    config: Config, markdown_path: Path, source_files: list[Path], closed_plans: set[Path] | None = None
+) -> list[str]:
     text = markdown_path.read_text(encoding="utf-8")
+    if closed_plans is None:
+        closed_plans = _plans_of_implemented_stories(config)
+    references = [] if markdown_path.resolve() in closed_plans else _check_code_references(markdown_path, text, source_files)
     return (
-        _check_code_references(markdown_path, text, source_files)
+        references
         + _check_links(markdown_path, text)
         + _check_navigation(config, markdown_path, text)
     )
@@ -73,6 +82,19 @@ def check_glossary(config: Config) -> list[str]:
     if not (glossary / "index.md").is_file():
         return [f"{glossary}: the glossary has no index.md"]
     return []
+
+
+def _plans_of_implemented_stories(config: Config) -> set[Path]:
+    """A plan says what the code was when its story was built: after that, every refactor would make it fail."""
+    stories, _ = load_stories(config)
+    keys = config.stories
+    return {
+        (config.project_root / path).resolve()
+        for story in stories
+        if state_name(config, story) in ("implemented", "verified")
+        for path in (story.get(keys.plan_key) or "").split(keys.path_separator)
+        if path
+    }
 
 
 def _check_code_references(markdown_path: Path, text: str, source_files: list[Path]) -> list[str]:

@@ -112,5 +112,5 @@ that explains where they are.
 |---|---|
 | Navigation line present | validator |
 | Every directory with several documents has an index linking all of them and its child indexes | validator |
-| Links resolve, `file:line` citations are current | validator, and the edit hook on every save |
+| Links resolve, `file:line` citations are current (except in the plans of implemented stories) | validator, and the edit hook on every save |
 | The what/when of each entry is accurate and useful | review |
