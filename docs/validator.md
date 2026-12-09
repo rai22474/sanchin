@@ -30,7 +30,7 @@ scripts/sanchin gates --level pre-push FILE…   # run the project's gates of on
 scripts/sanchin git-hook pre-commit|pre-push   # body of a git hook (gates.md#git-hooks)
 scripts/sanchin trust                    # approve the adapter's gates for the hook (gates.md#trust)
 scripts/sanchin state [ID…] [--state S]  # each story's state as the local main has it committed
-scripts/sanchin set-state ID STATE [--push]    # commit one state change on main, then sync this worktree
+scripts/sanchin set-state ID STATE [--push]    # commit one state change on main, with its row in the stories catalog, then sync this worktree
 scripts/sanchin claim ID [--as NAME] [--push]  # record on main that this branch refines or plans a story
 scripts/sanchin release ID [--force]     # drop a story's holder without moving its state
 scripts/sanchin sync [--publish]         # rebase this worktree onto main; --publish: fast-forward main to it (docs and features only)

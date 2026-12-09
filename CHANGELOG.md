@@ -5,6 +5,14 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+- `sanchin set-state` also moves the story's row in the stories catalog
+  (`<stories.directory>/index.md`), in the same commit: a row that links to
+  the story's file and has exactly one cell holding a state value gets the
+  new state, whatever it showed. A catalog without such a row is left as it
+  is. Projects with a hand-written catalog no longer edit it by hand.
+
 ## 0.2.1 — 2026-12-07
 
 A story can be done only once it is proven in production ([0025](docs/decisions/0025-verified-in-production.md)).

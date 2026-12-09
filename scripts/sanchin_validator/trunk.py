@@ -147,7 +147,8 @@ def set_state(config: Config, story_id: str, target: str, push: bool = False, me
     if wanted == "verified":
         text = _with_field_after(text, keys.state_key, keys.verified_key, datetime.date.today().isoformat())
     return _commit_on_trunk(config, trunk_root, trunk_config, story, text, message or f"{story_id}: {new_value}",
-                            f"{story_id}: {old_value} -> {new_value}", push)
+                            f"{story_id}: {old_value} -> {new_value}", push,
+                            also=_catalog_row(trunk_root, trunk_config, story, new_value))
 
 
 def claim(config: Config, story_id: str, push: bool = False, as_name: str | None = None) -> list[str]:
@@ -205,16 +206,21 @@ def _holder_name(config: Config, required: bool) -> str | None:
 
 
 def _commit_on_trunk(config: Config, trunk_root: Path, trunk_config: Config, story: Story, text: str,
-                     message: str, summary: str, push: bool) -> list[str]:
+                     message: str, summary: str, push: bool, also: dict[str, str] | None = None) -> list[str]:
+    """`also`: other files of the same change, by path relative to the `main` checkout, with their new text."""
     relative = story.path.relative_to(trunk_root).as_posix()
-    if git(trunk_root, "status", "--porcelain", "--", relative).stdout.strip():
-        raise TrunkError(f"{relative} has uncommitted changes in the {TRUNK} checkout ({trunk_root}); commit or discard them first")
+    also = also or {}
+    for path in (relative, *also):
+        if git(trunk_root, "status", "--porcelain", "--", path).stdout.strip():
+            raise TrunkError(f"{path} has uncommitted changes in the {TRUNK} checkout ({trunk_root}); commit or discard them first")
     here = config.project_root.resolve()
     if here != trunk_root and git(here, "diff", "--name-only", f"{TRUNK}...HEAD", "--", relative).stdout.strip():
         raise TrunkError(f"this branch changes {relative}; publish it to {TRUNK} first (`sanchin sync --publish`)")
 
     before = _dirty(trunk_root)
     story.path.write_text(text, encoding="utf-8")
+    for path, content in also.items():
+        (trunk_root / path).write_text(content, encoding="utf-8")
     _regenerate(trunk_config)
     after = _dirty(trunk_root)
     clobbered = sorted(path for path, digest in before.items() if after.get(path) != digest)
@@ -223,7 +229,7 @@ def _commit_on_trunk(config: Config, trunk_root: Path, trunk_config: Config, sto
             f"regenerating changed files that already had uncommitted changes in the {TRUNK} checkout: "
             f"{', '.join(clobbered)}; {relative} is edited but nothing was committed"
         )
-    paths = sorted({relative} | {path for path in after if path not in before})
+    paths = sorted({relative, *also} | {path for path in after if path not in before})
     git(trunk_root, "add", "--", *paths)
     git(trunk_root, "commit", "-q", "-m", message, "--", *paths)
     done = [f"{summary}, committed on {TRUNK} ({', '.join(paths)})"]
@@ -322,6 +328,34 @@ def _with_state(text: str, key: str, old: str, new: str) -> str:
     if not replaced:
         raise TrunkError(f"can't find the line `{key}: {old}` in the frontmatter")
     return frontmatter + text[end:]
+
+
+def _catalog_row(trunk_root: Path, config: Config, story: Story, new: str) -> dict[str, str]:
+    """
+    The stories catalog's row for the story with its state cell set to `new`, so a hand-written
+    catalog doesn't fall behind the story. Only a row that links to the story's file and has exactly
+    one cell holding a state value is touched, whatever state it showed; anything else is left as it is.
+    """
+    index = config.stories.directory / "index.md"
+    if not index.is_file():
+        return {}
+    states = set(config.stories.states.values())
+    link = f"]({story.path.name})"
+    lines = index.read_text(encoding="utf-8").split("\n")
+    rows = [number for number, line in enumerate(lines) if line.lstrip().startswith("|") and link in line]
+    if len(rows) != 1:
+        return {}
+    cells = lines[rows[0]].split("|")
+    state_cells = [number for number, cell in enumerate(cells) if cell.strip() in states]
+    if len(state_cells) != 1:
+        return {}
+    cell = cells[state_cells[0]]
+    cells[state_cells[0]] = cell[: len(cell) - len(cell.lstrip())] + new + cell[len(cell.rstrip()) :]
+    lines[rows[0]] = "|".join(cells)
+    updated = "\n".join(lines)
+    if updated == index.read_text(encoding="utf-8"):
+        return {}
+    return {index.resolve().relative_to(trunk_root.resolve()).as_posix(): updated}
 
 
 def _with_field_after(text: str, after_key: str, key: str, value: str) -> str:

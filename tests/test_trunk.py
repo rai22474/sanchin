@@ -55,6 +55,11 @@ class TrunkTest(unittest.TestCase):
         self.project.write(relative, content)
         self.git(self.project.root, "commit", "-q", "-am", message)
 
+    def add_on_main(self, relative, content):
+        self.project.write(relative, content)
+        self.git(self.project.root, "add", relative)
+        self.git(self.project.root, "commit", "-q", "-m", f"add {relative}")
+
     # --- state ---------------------------------------------------------------
 
     def test_state_reads_main_and_shows_where_the_checkout_differs(self):
@@ -114,6 +119,29 @@ class TrunkTest(unittest.TestCase):
         committed = self.git(self.project.root, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual(committed, ["docs/states.txt", "docs/stories/story-2.md"])
         self.assertIn("story-2.md:state: ready", self.git(self.project.root, "show", "main:docs/states.txt"))
+
+    def test_the_catalog_row_moves_with_the_story_in_the_same_commit(self):
+        catalog = (
+            "# Stories\n\n| Story | Kind | State |\n|---|---|---|\n"
+            "| [ST-1](story-1.md) — One | technical | ready |\n"
+            "| [ST-2](story-2.md) — Two | functional | pending |\n"
+        )
+        self.add_on_main("docs/stories/index.md", catalog)
+        code, output = self.run_cli(self.worktree, "set-state", "ST-1", "in_progress")
+        self.assertEqual(code, 0, output)
+        committed = self.git(self.project.root, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(committed, ["docs/stories/index.md", "docs/stories/story-1.md"])
+        on_main = self.git(self.project.root, "show", "main:docs/stories/index.md")
+        in_progress = self.state_on_main().removeprefix("state: ")
+        self.assertIn(f"| [ST-1](story-1.md) — One | technical | {in_progress} |\n", on_main)
+        self.assertIn("| [ST-2](story-2.md) — Two | functional | pending |\n", on_main)
+
+    def test_a_catalog_without_the_storys_row_is_left_alone(self):
+        self.add_on_main("docs/stories/index.md", "# Stories\n\n| Story | State |\n|---|---|\n| [ST-2](story-2.md) | pending |\n")
+        code, output = self.run_cli(self.worktree, "set-state", "ST-1", "in_progress")
+        self.assertEqual(code, 0, output)
+        committed = self.git(self.project.root, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(committed, ["docs/stories/story-1.md"])
 
     def test_a_claim_is_pushed_when_asked(self):
         remote = Path(self._worktrees.name) / "remote.git"
