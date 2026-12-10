@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .config import Config
 from .markdown import line_number, relative_links, strip_frontmatter
+from .stories import _paths, load_stories, state_name
 
 _REFERENCE_PATTERN = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+):(\d+)(?:-(\d+))?`")
 _NAVIGATION_SEARCH_LINES = 15
@@ -25,7 +26,18 @@ def check_docs(config: Config, target: Path | None = None) -> list[str]:
     """All doc rules over the docs root, or only the per-file ones over `target`."""
     markdown_files = [target] if target is not None else sorted(config.docs.root.rglob("*.md"))
     source_files = find_source_files(config)
-    errors = [error for path in markdown_files for error in check_markdown_file(config, path, source_files)]
+    stories, _ = load_stories(config)
+    historical_plans = {
+        (config.project_root / plan).resolve()
+        for story in stories if state_name(config, story) == "implemented"
+        for plan in _paths(config, story, config.stories.plan_key)
+    }
+    errors = [
+        error for path in markdown_files
+        for error in check_markdown_file(
+            config, path, source_files, historical_plan=path.resolve() in historical_plans
+        )
+    ]
     if target is None:
         errors.extend(check_indexes(config))
     return errors
@@ -42,11 +54,13 @@ def find_source_files(config: Config) -> list[Path]:
     return sorted(files)
 
 
-def check_markdown_file(config: Config, markdown_path: Path, source_files: list[Path]) -> list[str]:
+def check_markdown_file(
+    config: Config, markdown_path: Path, source_files: list[Path], *, historical_plan: bool = False
+) -> list[str]:
     text = markdown_path.read_text(encoding="utf-8")
     return (
         _check_code_references(markdown_path, text, source_files)
-        + _check_links(markdown_path, text)
+        + _check_links(markdown_path, text, historical_plan=historical_plan)
         + _check_navigation(config, markdown_path, text)
     )
 
@@ -87,11 +101,13 @@ def _reference_problem(reference_path: str, last_line: int, matching_files: list
     return None
 
 
-def _check_links(markdown_path: Path, text: str) -> list[str]:
+def _check_links(markdown_path: Path, text: str, *, historical_plan: bool = False) -> list[str]:
     return [
         f"{markdown_path}:{line_number(text, offset)}: broken link {target}"
         for target, offset in relative_links(markdown_path, text)
         if not (markdown_path.parent / target.split("#", 1)[0]).exists()
+        and not (historical_plan and re.search(r"\.\w+#L[0-9]+(?:-L[0-9]+)?$", target)
+                 and Path(target.split("#", 1)[0]).suffix != ".md")
     ]
 
 

@@ -60,6 +60,17 @@ class ValidatorTest(unittest.TestCase):
         self.project.write("docs/guide.md", "# Guide\n\n[Docs](index.md) · [gone](nowhere.md)\n")
         self.assertTrue(any("broken link nowhere.md" in error for error in self.errors("docs")))
 
+    def test_closed_plan_can_link_to_removed_source_lines(self):
+        plan = PLAN_IMPLEMENTED + "\n[old code](../../app/removed.py#L5)\n"
+        self.project.write("docs/plans/p.md", plan)
+        self.project.write(
+            "docs/stories/story-1.md",
+            story("ST-1", "implemented", "date: 2026-02-01\nplan: docs/plans/p.md\n"),
+        )
+        self.assertFalse(any("removed.py#L5" in error for error in self.errors("docs")))
+        self.project.write("docs/plans/p.md", plan + "\n[old doc](missing.md#L5)\n")
+        self.assertTrue(any("missing.md#L5" in error for error in self.errors("docs")))
+
     def test_stale_code_reference_fails(self):
         self.project.write("app/main.py", "print('one line')\n")
         self.project.write("docs/guide.md", "# Guide\n\n[Docs](index.md)\n\nSee `app/main.py:40`.\n")
@@ -118,6 +129,53 @@ class ValidatorTest(unittest.TestCase):
         self.write_superseded_index()
         self.assertEqual(self.errors("stories"), [])
         self.assertIn("[story-1]", (self.project.root / "docs/stories-superseded.md").read_text())
+
+    def _supersession_fixture(self, state, *, old_scenario="", link=True):
+        self.project.write("docs/plans/p.md", PLAN_IMPLEMENTED)
+        self.project.write(
+            "docs/stories/story-1.md",
+            story(
+                "ST-1", "implemented",
+                "date: 2026-02-01\nplan: docs/plans/p.md\nscenarios: app/features/thing.feature\n",
+                "\n## Scenario delta\n\n- + app/features/thing.feature: Old rule\n"
+                "- + app/features/thing.feature: Kept rule\n",
+            ),
+        )
+        self.project.write(
+            "docs/stories/story-2.md",
+            story(
+                "ST-2", state,
+                "date: 2026-02-02\nplan: docs/plans/p.md\nscenarios: app/features/thing.feature\n",
+                ("\n**Supersedes:** criterion 1 of [ST-1](story-1.md)\n" if link else "")
+                + "\n## Scenario delta\n\n- - app/features/thing.feature: Old rule\n",
+            ).replace("1. The first thing.\n2. The second thing.", "1. (no scenario: test fixture)"),
+        )
+        self.project.write(
+            "app/features/thing.feature",
+            "Feature: thing\n" + old_scenario + "  # ST-1: AC 2\n  Scenario: Kept rule\n",
+        )
+        self.write_superseded_index()
+
+    def test_superseding_delivery_may_retire_a_scenario(self):
+        for state in ("in progress", "implemented"):
+            with self.subTest(state=state):
+                self._supersession_fixture(state)
+                self.assertEqual(self.errors("stories"), [])
+
+    def test_unrelated_removal_does_not_exempt_historic_scenario(self):
+        self._supersession_fixture("implemented", link=False)
+        self.assertTrue(any("'Old rule' should exist" in error for error in self.errors("stories")))
+
+    def test_superseding_story_must_remove_obsolete_scenario_by_close(self):
+        self._supersession_fixture("implemented", old_scenario="  # ST-1: AC 1\n  Scenario: Old rule\n")
+        self.assertTrue(any("'Old rule' should be gone" in error for error in self.errors("stories")))
+
+    def test_supersession_still_checks_the_remaining_criterion(self):
+        self._supersession_fixture("implemented")
+        self.project.write("app/features/thing.feature", "Feature: thing\n  Scenario: Kept rule\n")
+        errors = self.errors("stories")
+        self.assertTrue(any("criteria 2 not cited" in error for error in errors))
+        self.assertFalse(any("criteria 1 not cited" in error for error in errors))
 
     def test_delta_before_implementation_needs_changed_scenarios_to_exist(self):
         body = "\n## Scenario delta\n\n- ~ app/features/thing.feature: a scenario that is not there\n"

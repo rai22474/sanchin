@@ -60,13 +60,61 @@ def load_stories(config: Config) -> tuple[list[Story], list[str]]:
 
 
 def check_stories(config: Config, stories: list[Story], citations: list[Citation]) -> list[str]:
+    supersessions = _scenario_supersessions(config, stories)
     errors = []
     for story in stories:
-        errors.extend(f"{story.path}: {problem}" for problem in _story_problems(config, story))
+        problems = _story_problems(config, story, supersessions)
+        errors.extend(f"{story.path}: {problem}" for problem in problems)
     errors.extend(_duplicate_id_problems(config, stories))
-    errors.extend(_citation_problems(config, stories, citations))
-    errors.extend(_delta_trace_problems(config, stories, citations))
+    errors.extend(_citation_problems(config, stories, citations, supersessions))
+    errors.extend(_delta_trace_problems(config, stories, citations, supersessions))
     return errors
+
+
+@dataclass
+class ScenarioSupersessions:
+    retired: set[tuple[Path, Path, str]]
+    criteria: set[tuple[Path, int]]
+    applied_removals: set[tuple[Path, Path, str]]
+
+
+def _scenario_supersessions(config: Config, stories: list[Story]) -> ScenarioSupersessions:
+    result = ScenarioSupersessions(set(), set(), set())
+    by_path = {story.path.resolve(): story for story in stories}
+    for story in stories:
+        if not at_least(config, story, "in_progress"):
+            continue
+        deltas = tuple(_delta_lines(config, story))
+        for match in _supersedes_targets(config, story):
+            previous = by_path.get(_supersedes_target(story, match))
+            if previous is None or previous == story or state_name(config, previous) != "implemented":
+                continue
+            previous_scenarios = {
+                ((config.project_root / feature).resolve(), name)
+                for op, feature, name, _ in _delta_lines(config, previous) if op in "+~"
+            }
+            for op, feature, name, _ in deltas:
+                path = (config.project_root / feature).resolve()
+                if op in "-−" and (path, name) in previous_scenarios and name not in scenario_names(path):
+                    result.retired.add((previous.path, path, name))
+                    result.applied_removals.add((story.path, path, name))
+            groups = match.groupdict()
+            if "criteria" not in groups:
+                continue
+            known = criteria(config, previous)
+            selected = groups["criteria"]
+            numbers = known if selected is None else map(int, re.findall(r"[0-9]+", selected))
+            result.criteria.update((previous.path, number) for number in numbers if number in known)
+    return result
+
+
+def _supersedes_targets(config: Config, story: Story):
+    return re.finditer(config.stories.supersedes_pattern, story.text)
+
+
+def _supersedes_target(story: Story, match: re.Match[str]) -> Path:
+    target = match.groupdict().get("target") or match.group(1)
+    return (story.path.parent / target.split("#", 1)[0]).resolve()
 
 
 def _delta_lines(config: Config, story: Story):
@@ -83,7 +131,9 @@ def _delta_lines(config: Config, story: Story):
         yield match.group("op"), match.group("feature"), scenario, exempt
 
 
-def _delta_trace_problems(config: Config, stories: list[Story], citations: list[Citation]) -> list[str]:
+def _delta_trace_problems(
+    config: Config, stories: list[Story], citations: list[Citation], supersessions: ScenarioSupersessions
+) -> list[str]:
     """A scenario a story adds (+, once ready) or changes (~, once
     implemented) asserts that story's criteria, so it carries its trace."""
     keys = config.stories
@@ -96,7 +146,7 @@ def _delta_trace_problems(config: Config, stories: list[Story], citations: list[
         implemented = state_name(config, story) == "implemented"
         for operation, feature, scenario, exempt in _delta_lines(config, story):
             due = (operation == "+" and at_least(config, story, "ready")) or (operation == "~" and implemented)
-            if not due or exempt:
+            if not due or exempt or (story.path, (config.project_root / feature).resolve(), scenario) in supersessions.retired:
                 continue
             if (story_id, (config.project_root / feature).resolve(), scenario) not in cited:
                 problems.append(
@@ -127,10 +177,9 @@ def criteria(config: Config, story: Story) -> dict[int, str]:
 
 def superseded_by(config: Config, stories: list[Story]) -> dict[Path, list[Path]]:
     reverse: dict[Path, list[Path]] = {}
-    pattern = re.compile(config.stories.supersedes_pattern)
     for story in stories:
-        for target in pattern.findall(story.text):
-            resolved = (story.path.parent / target.split("#", 1)[0]).resolve()
+        for match in _supersedes_targets(config, story):
+            resolved = _supersedes_target(story, match)
             reverse.setdefault(resolved, []).append(story.path)
     return reverse
 
@@ -190,7 +239,7 @@ def _needs_scenarios(config: Config, story: Story) -> bool:
     return (at_least(config, story, "ready") and state_name(config, story) != "implemented") or implemented_under_rules(config, story)
 
 
-def _story_problems(config: Config, story: Story) -> list[str]:
+def _story_problems(config: Config, story: Story, supersessions: ScenarioSupersessions) -> list[str]:
     keys = config.stories
     states = keys.states
     problems = []
@@ -213,7 +262,7 @@ def _story_problems(config: Config, story: Story) -> list[str]:
         problems.append(f"unresolved {keys.doubt_marker!r} marker in a story {state!r}; resolve it in the functional grill")
     problems.extend(_milestone_problems(config, story))
     problems.extend(_supersedes_problems(config, story))
-    problems.extend(_delta_problems(config, story))
+    problems.extend(_delta_problems(config, story, supersessions))
     return problems
 
 
@@ -244,13 +293,13 @@ def _path_problems(config: Config, story: Story) -> list[str]:
 
 def _supersedes_problems(config: Config, story: Story) -> list[str]:
     return [
-        f"supersedes {target!r}, which does not exist"
-        for target in re.findall(config.stories.supersedes_pattern, story.text)
-        if not (story.path.parent / target.split("#", 1)[0]).is_file()
+        f"supersedes {(match.groupdict().get('target') or match.group(1))!r}, which does not exist"
+        for match in _supersedes_targets(config, story)
+        if not _supersedes_target(story, match).is_file()
     ]
 
 
-def _delta_problems(config: Config, story: Story) -> list[str]:
+def _delta_problems(config: Config, story: Story, supersessions: ScenarioSupersessions) -> list[str]:
     """Pending: what it changes or removes exists. Refined: what it adds is
     written too (tagged pending). Implemented: added and changed exist,
     removed are gone."""
@@ -260,6 +309,9 @@ def _delta_problems(config: Config, story: Story) -> list[str]:
     for operation, written_feature, scenario, _exempt in _delta_lines(config, story):
         feature = config.project_root / written_feature
         present = scenario in scenario_names(feature)
+        key = (story.path, feature.resolve(), scenario)
+        if not present and (key in supersessions.retired or key in supersessions.applied_removals):
+            continue
         if implemented:
             expected_present = operation in "+~"
         elif operation == "+" and not refined:
@@ -272,7 +324,9 @@ def _delta_problems(config: Config, story: Story) -> list[str]:
     return problems
 
 
-def _citation_problems(config: Config, stories: list[Story], citations: list[Citation]) -> list[str]:
+def _citation_problems(
+    config: Config, stories: list[Story], citations: list[Citation], supersessions: ScenarioSupersessions
+) -> list[str]:
     keys = config.stories
     by_id = {story.get(keys.id_key): story for story in stories}
     problems = []
@@ -292,7 +346,9 @@ def _citation_problems(config: Config, stories: list[Story], citations: list[Cit
         uncovered = [
             str(number)
             for number, text in story_criteria.items()
-            if (story.get(keys.id_key), number) not in cited and keys.criterion_exemption not in text
+            if (story.get(keys.id_key), number) not in cited
+            and (story.path, number) not in supersessions.criteria
+            and keys.criterion_exemption not in text
         ]
         if uncovered:
             problems.append(f"{story.path}: criteria {', '.join(uncovered)} not cited by any scenario")

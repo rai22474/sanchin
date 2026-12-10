@@ -61,7 +61,7 @@ stories:
   criteria_heading: Acceptance criteria
   criterion_exemption: '(no scenario:'
   doubt_marker: '[DOUBT:'
-  supersedes_pattern: '\*\*Supersedes:\*\*[^\n]*?\]\(([^)\s]+)\)'
+  supersedes_pattern: '\*\*Supersedes:\*\*\s*(?:criteri(?:on|a)\s+(?P<criteria>[0-9]+(?:,\s*[0-9]+)*)\s+of\s+)?[^\n]*?\]\((?P<target>[^)\s]+)\)'
   superseded_index: docs/stories/superseded.md
   delta_heading: Scenario delta
   delta_trace_exemption: '(no trace:'   # on a delta line: a changed scenario that only renames
@@ -150,3 +150,10 @@ doesn't. Paths are relative to the project root.
 `layers: []` gives the smallest process: stories, scenarios, plans. Turn a
 layer on when the project needs it, not before. `init` turns on the
 layers it finds already in use.
+
+
+For a localized `supersedes_pattern`, use the named group `target` for the
+story link and `criteria` for comma-separated criterion numbers. A pattern
+with a `criteria` group that does not match a number supersedes the whole
+story. Existing patterns with a single capture still identify the linked
+story, but they do not exempt criteria from trace validation.

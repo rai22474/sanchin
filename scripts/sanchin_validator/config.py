@@ -233,7 +233,7 @@ def _stories_config(project_root: Path, raw: dict) -> StoriesConfig:
         criterion_exemption=raw.get("criterion_exemption", "(no scenario:"),
         delta_trace_exemption=raw.get("delta_trace_exemption", "(no trace:"),
         doubt_marker=raw.get("doubt_marker", "[DOUBT:"),
-        supersedes_pattern=raw.get("supersedes_pattern", r"\*\*Supersedes:\*\*[^\n]*?\]\(([^)\s]+)\)"),
+        supersedes_pattern=raw.get("supersedes_pattern", r"\*\*Supersedes:\*\*\s*(?:criteri(?:on|a)\s+(?P<criteria>[0-9]+(?:,\s*[0-9]+)*)\s+of\s+)?[^\n]*?\]\((?P<target>[^)\s]+)\)"),
         superseded_index=project_root / superseded_index if superseded_index else None,
         delta_heading=raw.get("delta_heading", "Scenario delta"),
         rules_since=str(raw.get("rules_since", "0000-00-00")),
