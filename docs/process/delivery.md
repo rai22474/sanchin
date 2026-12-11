@@ -20,7 +20,9 @@ changes into each other's commits.
 ## 3.2 Scenarios red
 
 Write the steps behind the story's scenarios and apply the delta's changes
-(~) and removals (−). Run the story's scenarios — including the
+(~) and removals (−). A removed scenario may stay in its feature tagged
+`@deprecated`, which the runner skips ([scenarios.md](../artifacts/scenarios.md)):
+the story that wrote it isn't edited. Run the story's scenarios — including the
 `@pending` ones — once, red.
 
 - **Run the `@pending` scenarios without dropping the tag**: with the

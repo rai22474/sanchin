@@ -161,6 +161,23 @@ class ValidatorTest(unittest.TestCase):
         self.project.write("docs/stories/story-1.md", story("ST-1", "implemented", extra, body))
         self.assertTrue(any("'first thing happens' should be gone" in error for error in self.errors("stories")))
 
+    def retire_first_scenario(self, delta_line="- − app/features/thing.feature: first thing happens\n"):
+        self.project.write("app/features/thing.feature", FEATURE.replace("Scenario: first", "@deprecated\n  Scenario: first"))
+        self.project.write("docs/plans/p.md", PLAN_IMPLEMENTED)
+        extra = "date: 2025-01-01\nplan: docs/plans/p.md\n"
+        body = f"\n## Scenario delta\n\n- + app/features/thing.feature: first thing happens (no trace: renamed only)\n"
+        self.project.write("docs/stories/story-1.md", story("ST-1", "implemented", extra, body))
+        self.project.write("docs/stories/story-2.md", story("ST-2", "implemented", extra, "\n## Scenario delta\n\n" + delta_line))
+
+    def test_a_removed_scenario_may_stay_tagged_deprecated(self):
+        self.retire_first_scenario()
+        errors = self.errors("stories")
+        self.assertFalse(any("should" in error or "deprecated" in error for error in errors), errors)
+
+    def test_deprecated_scenario_needs_a_story_that_removes_it(self):
+        self.retire_first_scenario(delta_line="")
+        self.assertTrue(any("no story's delta removes it" in error for error in self.errors("stories")))
+
     # --- plans -------------------------------------------------------------
 
     def test_plan_of_in_progress_story_needs_minimum_sections(self):

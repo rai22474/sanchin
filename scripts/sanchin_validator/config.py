@@ -63,6 +63,7 @@ class ScenariosConfig:
     globs: tuple[str, ...]
     trace_comment: str
     pending_tag: str
+    deprecated_tag: str
 
 
 @dataclass(frozen=True)
@@ -279,6 +280,8 @@ def _scenarios_config(raw: dict, components: tuple[str, ...]) -> ScenariosConfig
         ),
         # '' turns the rule off, for a project whose runner can't exclude a tag.
         pending_tag=str(raw.get("pending_tag", "@pending")),
+        # '' turns it off: a retired scenario is then deleted.
+        deprecated_tag=str(raw.get("deprecated_tag", "@deprecated")),
     )
 
 

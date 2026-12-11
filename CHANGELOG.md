@@ -5,6 +5,14 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
+## Unreleased
+
+- A scenario a later story removes can stay in its feature file tagged
+  `@deprecated` (`scenarios.deprecated_tag`): the runner skips it and the
+  earlier story that wrote it needs no edit. Before, its delta kept requiring
+  the scenario to run, and implemented stories can't be edited. A deprecated
+  scenario no story removes is an error.
+
 ## 0.2.2 — 2026-12-09
 
 - `sanchin set-state` also moves the story's row in the stories catalog

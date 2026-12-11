@@ -29,7 +29,7 @@ from pathlib import Path
 
 from .config import STORY_STATES, Config
 from .markdown import parse_frontmatter, section
-from .scenarios import Citation, scenario_names
+from .scenarios import Citation, feature_files, parse_feature, scenario_names
 
 _CRITERION_LINE = re.compile(r"^(\d+)\.\s+(.*)$", re.MULTILINE)
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -65,6 +65,7 @@ def check_stories(config: Config, stories: list[Story], citations: list[Citation
         errors.extend(f"{story.path}: {problem}" for problem in _story_problems(config, story))
     errors.extend(_duplicate_id_problems(config, stories))
     errors.extend(_citation_problems(config, stories, citations))
+    errors.extend(_deprecated_tag_problems(config, stories))
     errors.extend(_delta_trace_problems(config, stories, citations))
     return errors
 
@@ -257,13 +258,15 @@ def _supersedes_problems(config: Config, story: Story) -> list[str]:
 def _delta_problems(config: Config, story: Story) -> list[str]:
     """Pending: what it changes or removes exists. Refined: what it adds is
     written too (tagged pending). Implemented: added and changed exist,
-    removed are gone."""
+    removed are gone, or kept tagged deprecated."""
     implemented = at_least(config, story, "implemented")
     refined = at_least(config, story, "ready")
     problems = []
     for operation, written_feature, scenario, _exempt in _delta_lines(config, story):
         feature = config.project_root / written_feature
         present = scenario in scenario_names(feature)
+        if implemented and operation not in "+~":
+            present = scenario in _running_names(config, feature)
         if implemented:
             expected_present = operation in "+~"
         elif operation == "+" and not refined:
@@ -274,6 +277,35 @@ def _delta_problems(config: Config, story: Story) -> list[str]:
             state = "should exist" if expected_present else "should be gone"
             problems.append(f"scenario delta {operation} {written_feature}: {scenario!r} {state}")
     return problems
+
+
+def _running_names(config: Config, feature: Path) -> set[str]:
+    """The names of the scenarios of a feature that aren't tagged deprecated."""
+    if not feature.is_file():
+        return set()
+    tag = config.scenarios.deprecated_tag
+    return {scenario.name for scenario in parse_feature(feature).scenarios if not tag or tag not in scenario.tags}
+
+
+def _deprecated_tag_problems(config: Config, stories: list[Story]) -> list[str]:
+    """The runner skips a deprecated scenario, so a story has to say it removes
+    it: otherwise the tag would silence any failing scenario."""
+    tag = config.scenarios.deprecated_tag
+    if not tag:
+        return []
+    removed = {
+        ((config.project_root / feature).resolve(), scenario)
+        for story in stories
+        if at_least(config, story, "ready")
+        for operation, feature, scenario, _exempt in _delta_lines(config, story)
+        if operation not in "+~"
+    }
+    return [
+        f"{feature}:{scenario.line}: scenario {scenario.name!r} is tagged {tag} but no story's delta removes it"
+        for feature in feature_files(config)
+        for scenario in parse_feature(feature).scenarios
+        if tag in scenario.tags and (feature.resolve(), scenario.name) not in removed
+    ]
 
 
 def _citation_problems(config: Config, stories: list[Story], citations: list[Citation]) -> list[str]:
