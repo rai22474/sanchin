@@ -5,7 +5,7 @@
 All notable changes to sanchin. Versions follow [semantic versioning](https://semver.org);
 a change to the adapter format is a major version.
 
-## Unreleased
+## 0.2.3 — 2026-12-11
 
 - A scenario a later story removes can stay in its feature file tagged
   `@deprecated` (`scenarios.deprecated_tag`): the runner skips it and the
